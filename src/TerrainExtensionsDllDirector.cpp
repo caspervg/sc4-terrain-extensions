@@ -51,9 +51,9 @@
 #include "public/cIGZWorldDrawService.h"
 
 
-static constexpr uint32_t kTerrainExtensionsDirectorID     = 0x2099E7AB; // your actual ID
-static constexpr uint32_t kTerrainExtensionsCheatID        = 0x1234ABCD; // your actual ID
-static constexpr uint32_t kTerrainExtensionsBridgeCheatID  = 0x9773F4CD; // your actual ID
+static constexpr uint32_t kTerrainExtensionsDirectorID     = 0x2099E7AB;
+static constexpr uint32_t kTerrainExtensionsCheatID        = 0x7C828F63;
+static constexpr uint32_t kTerrainExtensionsBridgeCheatID  = 0x9773F4CD;
 static constexpr std::string_view kTerrainExtensionsCheatString = "earthbender";
 static constexpr std::string_view kTerrainExtensionsBridgeCheatString = "bridgebuilder";
 static constexpr uint32_t kTerrainExtensionsSnapshotCheatID = 0x7E5A9B00;
