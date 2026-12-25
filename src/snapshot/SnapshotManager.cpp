@@ -12,6 +12,24 @@ bool HeightsDiffer(float a, float b) {
 	return std::abs(a - b) > kSnapshotHeightEpsilon;
 }
 
+bool TerrainDiffersFrom(
+	const TerrainSnapshot& snap,
+	cISTETerrain* terrain,
+	const int minX,
+	const int minZ,
+	const int maxX,
+	const int maxZ)
+{
+	for (int z = minZ; z <= maxZ; ++z) {
+		for (int x = minX; x <= maxX; ++x) {
+			if (HeightsDiffer(terrain->GetAltitudeAtVertex(x, z), snap.GetHeight(x, z))) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
 SC4Rect<int32_t> CellRectForChangedVertices(
 	cISTETerrain* terrain,
 	int minVertexX,
@@ -39,18 +57,24 @@ bool SnapshotManager::CaptureAuto(cISTETerrain* terrain, const std::string& name
 	return Capture_(terrain, name, desc, true);
 }
 
-// The oldest automatic snapshot, but not the one that is previewed.
-std::vector<TerrainSnapshot>::const_iterator SnapshotManager::FindReplaceable_() const {
-	return std::ranges::find_if(snapshots_, [this](const TerrainSnapshot& snap) {
-		return snap.automatic && snap.id != previewId_;
+void SnapshotManager::CaptureBeforeRestore_(cISTETerrain* terrain, uint32_t snapshotId) {
+	if (!autoCapture_) return;
+	Capture_(terrain, "Before restore", "Auto-captured before a snapshot restore", true, snapshotId);
+}
+
+// The oldest automatic snapshot, but not the one that is previewed or keepId.
+std::vector<TerrainSnapshot>::const_iterator SnapshotManager::FindReplaceable_(uint32_t keepId) const {
+	return std::ranges::find_if(snapshots_, [&](const TerrainSnapshot& snap) {
+		return snap.automatic && snap.id != previewId_ && snap.id != keepId;
 	});
 }
 
-bool SnapshotManager::Capture_(cISTETerrain* terrain, const std::string& name, const std::string& desc, bool automatic) {
+bool SnapshotManager::Capture_(cISTETerrain* terrain, const std::string& name, const std::string& desc, bool automatic,
+                               uint32_t keepId) {
 	if (!terrain) return false;
 
 	if (IsFull()) {
-		const auto oldest = FindReplaceable_();
+		const auto oldest = FindReplaceable_(keepId);
 		if (oldest == snapshots_.end()) {
 			LOG_WARN("Snapshot '{}' was not saved because the list is full. Delete a snapshot in the panel.", name);
 			return false;
@@ -87,6 +111,12 @@ bool SnapshotManager::Capture_(cISTETerrain* terrain, const std::string& name, c
 void SnapshotManager::RestoreFull(uint32_t snapshotId, cISTETerrain* terrain) {
 	const auto* snap = GetById(snapshotId);
 	if (!snap || !terrain) return;
+
+	if (TerrainDiffersFrom(*snap, terrain, 0, 0,
+	                       static_cast<int>(snap->vertexCountX) - 1, static_cast<int>(snap->vertexCountZ) - 1)) {
+		CaptureBeforeRestore_(terrain, snapshotId);
+		snap = GetById(snapshotId); // The capture can move the snapshots in memory.
+	}
 
 	bool changed = false;
 	int minChangedX = static_cast<int>(snap->vertexCountX);
@@ -145,6 +175,11 @@ void SnapshotManager::RestoreRegion(uint32_t snapshotId, cISTETerrain* terrain,
 	minZ = std::max(minZ, 0);
 	maxX = std::min(maxX, static_cast<int>(snap->vertexCountX - 1));
 	maxZ = std::min(maxZ, static_cast<int>(snap->vertexCountZ - 1));
+
+	if (TerrainDiffersFrom(*snap, terrain, minX, minZ, maxX, maxZ)) {
+		CaptureBeforeRestore_(terrain, snapshotId);
+		snap = GetById(snapshotId); // The capture can move the snapshots in memory.
+	}
 
 	bool changed = false;
 	int minChangedX = maxX;
@@ -233,15 +268,5 @@ bool SnapshotManager::TerrainDiffersFromLatest(cISTETerrain* terrain) const {
 		return true;
 	}
 
-	for (uint32_t z = 0; z < cz; ++z) {
-		for (uint32_t x = 0; x < cx; ++x) {
-			const auto xi = static_cast<int>(x);
-			const auto zi = static_cast<int>(z);
-			if (HeightsDiffer(terrain->GetAltitudeAtVertex(xi, zi), latest.GetHeight(xi, zi))) {
-				return true;
-			}
-		}
-	}
-
-	return false;
+	return TerrainDiffersFrom(latest, terrain, 0, 0, static_cast<int>(cx) - 1, static_cast<int>(cz) - 1);
 }

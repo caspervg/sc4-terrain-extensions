@@ -17,6 +17,7 @@ public:
     bool Capture(cISTETerrain* terrain, const std::string& name, const std::string& desc = "");
     // A snapshot that a later one may replace.
     bool CaptureAuto(cISTETerrain* terrain, const std::string& name, const std::string& desc = "");
+    // Each restore first takes an automatic snapshot, unless auto-snapshots are off.
     void RestoreFull(uint32_t snapshotId, cISTETerrain* terrain);
     void RestoreRegion(uint32_t snapshotId, cISTETerrain* terrain, int minX, int minZ, int maxX, int maxZ);
     void Remove(uint32_t snapshotId);
@@ -39,8 +40,10 @@ public:
     [[nodiscard]] bool IsTerrainAutoCaptureEnabled() const { return terrainAutoCapture_; }
 
 private:
-    bool Capture_(cISTETerrain* terrain, const std::string& name, const std::string& desc, bool automatic);
-    [[nodiscard]] std::vector<TerrainSnapshot>::const_iterator FindReplaceable_() const;
+    bool Capture_(cISTETerrain* terrain, const std::string& name, const std::string& desc, bool automatic,
+                  uint32_t keepId = 0);
+    void CaptureBeforeRestore_(cISTETerrain* terrain, uint32_t snapshotId);
+    [[nodiscard]] std::vector<TerrainSnapshot>::const_iterator FindReplaceable_(uint32_t keepId = 0) const;
 
     std::vector<TerrainSnapshot> snapshots_;
     uint32_t nextId_ = 1;
