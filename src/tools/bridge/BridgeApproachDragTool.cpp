@@ -108,7 +108,6 @@ void BridgeApproachDragTool::Activate(
 				drawMgr_ = nullptr;
 			}
 		}
-		view3d_ = nullptr;
 	});
 	control_->SetCloseCallback([this]() {
 		Deactivate();

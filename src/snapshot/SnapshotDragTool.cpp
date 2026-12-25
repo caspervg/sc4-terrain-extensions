@@ -115,7 +115,6 @@ void SnapshotDragTool::ActivateDirect(
 		LOG_DEBUG("SnapshotDragTool: owner deactivate callback fired");
 		mgr_.SetPreviewIndex(-1);
 		renderer_.ClearAll();
-		view3d_ = nullptr;
 	});
 	control_->SetCloseCallback([this]() {
 		Deactivate();
