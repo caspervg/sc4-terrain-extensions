@@ -1,51 +1,84 @@
 #include "BridgeApproachTool.hpp"
 #include "BridgeApproachGeometry.hpp"
 #include "BridgePlacement.hpp"
-#include "SC4Rect.h"
 #include "utils/Logger.h"
 
 #include <algorithm>
 #include <cmath>
 
+namespace {
+constexpr float kTileSizeMetres = 16.0f;
+}
+
 BridgeApproachTool::BridgeApproachTool(cISTETerrain* terrain) : TerrainOperator(terrain) {}
 
+const BridgeApproachPlan::VertexDelta* BridgeApproachPlan::FindVertex(
+	const int vertexX, const int vertexZ) const noexcept {
+	if (vertexX < 0 || vertexZ < 0 || vertexX > tilesX || vertexZ > tilesZ || vertexIndex.empty()) {
+		return nullptr;
+	}
+
+	const int32_t index = vertexIndex[static_cast<size_t>(vertexZ) * (tilesX + 1) + vertexX];
+	return index < 0 ? nullptr : &vertices[static_cast<size_t>(index)];
+}
+
 float BridgeApproachTool::SampleTileHeight_(void* context, const int tileX, const int tileZ) {
-	const auto* tool = static_cast<BridgeApproachTool*>(context);
-	return BridgeApproachGeometry::SampleTileAverageHeight(tool->terrain_, tileX, tileZ);
+	return BridgeApproachGeometry::SampleTileAverageHeight(static_cast<cISTETerrain*>(context), tileX, tileZ);
 }
 
-void BridgeApproachTool::EqualizeSingleTile_(
-	const int bridgeTileX,
-	const int bridgeTileZ,
-	const float dirX,
-	const float dirZ,
+BridgeApproachPlan BridgeApproachTool::BuildPlan(
+	const BridgePlacement& placement,
 	const float bridgeHeight,
+	const float approachLength,
+	const float maxGrade,
 	const float widthTiles,
-	const bool useTapering) {
-	const int maxTileX = static_cast<int>(terrain_->CellCountX()) - 1;
-	const int maxTileZ = static_cast<int>(terrain_->CellCountZ()) - 1;
-
-	const int endX = std::clamp(
-		bridgeTileX + static_cast<int>(std::round(dirX)),
-		0, maxTileX);
-	const int endZ = std::clamp(
-		bridgeTileZ + static_cast<int>(std::round(dirZ)),
-		0, maxTileZ);
-
-	CreateSingleApproach_(
-		bridgeTileX,
-		bridgeTileZ,
-		endX,
-		endZ,
+	const bool useTapering,
+	const BridgeApproachGeometry::ApproachSideMode sideMode) const {
+	BridgeApproachPlan plan{};
+	plan.tilesX = static_cast<int>(terrain_->CellCountX());
+	plan.tilesZ = static_cast<int>(terrain_->CellCountZ());
+	plan.vertexIndex.assign(static_cast<size_t>(plan.tilesX + 1) * (plan.tilesZ + 1), -1);
+	plan.geometry = BridgeApproachGeometry::BuildApproachParams(
+		placement,
 		bridgeHeight,
-		bridgeHeight,
+		maxGrade,
 		widthTiles,
-		"equalize",
-		useTapering);
+		plan.tilesX - 1,
+		plan.tilesZ - 1,
+		&BridgeApproachTool::SampleTileHeight_,
+		terrain_
+	);
+	const auto& geometry = plan.geometry;
+
+	const auto planSide = [&](const int bridgeX, const int bridgeZ, const float dirX, const float dirZ,
+	                          const float autoLength, const bool levelOnly, const char* label) {
+		const int length = levelOnly
+			? 1
+			: static_cast<int>(std::ceil(approachLength < 0.0f ? autoLength : approachLength));
+		const int endX = std::clamp(bridgeX + static_cast<int>(std::lround(dirX)) * length, 0, plan.tilesX - 1);
+		const int endZ = std::clamp(bridgeZ + static_cast<int>(std::lround(dirZ)) * length, 0, plan.tilesZ - 1);
+		const float endHeight = levelOnly
+			? bridgeHeight
+			: BridgeApproachGeometry::SampleTileAverageHeight(terrain_, endX, endZ);
+
+		PlanSingleApproach_(plan, bridgeX, bridgeZ, endX, endZ, bridgeHeight, endHeight,
+		                    widthTiles, label, useTapering);
+	};
+
+	const bool levelOnly = sideMode == BridgeApproachGeometry::ApproachSideMode::None;
+	if (levelOnly || BridgeApproachGeometry::IncludesStartApproach(sideMode)) {
+		planSide(placement.bridgeStartX, placement.bridgeStartZ, geometry.startDirX, geometry.startDirZ,
+		         geometry.startApproachLength, levelOnly, "start");
+	}
+	if (levelOnly || BridgeApproachGeometry::IncludesEndApproach(sideMode)) {
+		planSide(placement.bridgeEndX, placement.bridgeEndZ, geometry.endDirX, geometry.endDirZ,
+		         geometry.endApproachLength, levelOnly, "end");
+	}
+
+	return plan;
 }
 
-
-void BridgeApproachTool::CreateBridgeApproaches(
+bool BridgeApproachTool::CreateBridgeApproaches(
 	int startTileX, int startTileZ,
 	int endTileX, int endTileZ,
 	float bridgeHeight,
@@ -60,116 +93,45 @@ void BridgeApproachTool::CreateBridgeApproaches(
 	);
 	if (!placement.has_value()) {
 		LOG_DEBUG("BridgeApproachTool: start and end are the same point");
-		return;
+		return false;
 	}
 
-	const int maxTileX = static_cast<int>(terrain_->CellCountX()) - 1;
-	const int maxTileZ = static_cast<int>(terrain_->CellCountZ()) - 1;
+	const auto plan = BuildPlan(
+		*placement, bridgeHeight, approachLength, maxGrade, widthTiles, useTapering, sideMode);
 
-	const auto geometry = BridgeApproachGeometry::BuildApproachParams(
-		*placement,
-		bridgeHeight,
-		maxGrade,
-		widthTiles,
-		maxTileX,
-		maxTileZ,
-		&BridgeApproachTool::SampleTileHeight_,
-		this
-	);
-
-	LOG_DEBUG("BridgeApproachTool: span ({},{}) -> ({},{}) length={:.2f} dir=({:.3f},{:.3f})",
-	          placement->bridgeStartX, placement->bridgeStartZ,
-	          placement->bridgeEndX, placement->bridgeEndZ,
-	          placement->length, geometry.endDirX, geometry.endDirZ);
-
-	if (sideMode == BridgeApproachGeometry::ApproachSideMode::None) {
-		EqualizeSingleTile_(
-			placement->bridgeStartX,
-			placement->bridgeStartZ,
-			geometry.startDirX,
-			geometry.startDirZ,
-			bridgeHeight,
-			widthTiles,
-			useTapering);
-		EqualizeSingleTile_(
-			placement->bridgeEndX,
-			placement->bridgeEndZ,
-			geometry.endDirX,
-			geometry.endDirZ,
-			bridgeHeight,
-			widthTiles,
-			useTapering);
-		return;
+	for (const auto& vertex : plan.vertices) {
+		if (std::abs(vertex.Delta()) > 0.001f) {
+			SetAltitudeAtVertex(vertex.vertexX, vertex.vertexZ, vertex.PredictedHeight());
+		}
+	}
+	for (const auto& rect : plan.refreshRects) {
+		Refresh(rect);
 	}
 
-	if (BridgeApproachGeometry::IncludesStartApproach(sideMode)) {
-		const float len = (approachLength < 0.0f)
-			? geometry.startApproachLength
-			: approachLength;
-
-		const int endX = std::clamp(
-			static_cast<int>(placement->bridgeStartX + geometry.startDirX * len),
-			0, maxTileX);
-		const int endZ = std::clamp(
-			static_cast<int>(placement->bridgeStartZ + geometry.startDirZ * len),
-			0, maxTileZ);
-
-		const float groundHeight = BridgeApproachGeometry::SampleTileAverageHeight(
-			terrain_, endX, endZ);
-
-		LOG_DEBUG("BridgeApproachTool: start approach -> ({},{}) "
-		          "groundHeight={:.2f} length={:.1f}",
-		          endX, endZ, groundHeight, len);
-
-		CreateSingleApproach_(
-			placement->bridgeStartX, placement->bridgeStartZ,
-			endX, endZ,
-			bridgeHeight, groundHeight,
-			widthTiles, "start",
-			useTapering);
-	}
-
-	if (BridgeApproachGeometry::IncludesEndApproach(sideMode)) {
-		const float len = (approachLength < 0.0f)
-			? geometry.endApproachLength
-			: approachLength;
-
-		const int endX = std::clamp(
-			static_cast<int>(placement->bridgeEndX + geometry.endDirX * len),
-			0, maxTileX);
-		const int endZ = std::clamp(
-			static_cast<int>(placement->bridgeEndZ + geometry.endDirZ * len),
-			0, maxTileZ);
-
-		const float groundHeight = BridgeApproachGeometry::SampleTileAverageHeight(
-			terrain_, endX, endZ);
-
-		LOG_DEBUG("BridgeApproachTool: end approach -> ({},{}) "
-		          "groundHeight={:.2f} length={:.1f}",
-		          endX, endZ, groundHeight, len);
-
-		CreateSingleApproach_(
-			placement->bridgeEndX, placement->bridgeEndZ,
-			endX, endZ,
-			bridgeHeight, groundHeight,
-			widthTiles, "end",
-			useTapering);
-	}
+	return true;
 }
 
-void BridgeApproachTool::CreateSingleApproach_(
+void BridgeApproachTool::PlanSingleApproach_(
+	BridgeApproachPlan& plan,
 	int startTileX, int startTileZ,
 	int endTileX, int endTileZ,
 	float startHeight,
 	float endHeight,
 	float widthTiles,
 	const char* label,
-	const bool useTapering) {
+	const bool useTapering) const {
 	const int tileDx = endTileX - startTileX;
 	const int tileDz = endTileZ - startTileZ;
 	const int pathLength = std::max(std::abs(tileDx), std::abs(tileDz));
 
-	if (pathLength == 0) return;
+	if (pathLength == 0) {
+		LOG_DEBUG("BridgeApproachTool: no room for the {} approach at the city edge", label);
+		return;
+	}
+
+	plan.steepestGradePercent = std::max(
+		plan.steepestGradePercent,
+		std::abs(endHeight - startHeight) / (static_cast<float>(pathLength) * kTileSizeMetres) * 100.0f);
 
 	LOG_DEBUG("BridgeApproachTool: {} approach ({},{}) -> ({},{}) "
 	          "{:.2f}m -> {:.2f}m over {} tiles",
@@ -217,68 +179,66 @@ void BridgeApproachTool::CreateSingleApproach_(
 		// exactly on endHeight without overshooting
 		const float internalStep = (step == pathLength) ? 0.0f : heightStep;
 
-		ApplyGradeToTileWidth_(
-			tileX, tileZ, height,
+		PlanTileWidth_(
+			plan, tileX, tileZ, height,
 			widthTiles, slopeInX,
 			internalStep, reverseGradient, useTapering);
 	}
 
-	// Refresh the modified region
-	Refresh(SC4Rect<int32_t>(
-		ClampXToTerrainBounds(minTileX),
-		ClampZToTerrainBounds(minTileZ),
-		ClampXToTerrainBounds(maxTileX + 1),
-		ClampZToTerrainBounds(maxTileZ + 1)
-	));
+	// One tile more on each side: those tiles share the changed vertices.
+	plan.refreshRects.emplace_back(
+		ClampXToTerrainBounds(minTileX - 1),
+		ClampZToTerrainBounds(minTileZ - 1),
+		ClampXToTerrainBounds(maxTileX + 2),
+		ClampZToTerrainBounds(maxTileZ + 2));
 }
 
-void BridgeApproachTool::ApplyGradeToTileWidth_(
+void BridgeApproachTool::PlanTileWidth_(
+	BridgeApproachPlan& plan,
 	int centerTileX, int centerTileZ,
 	float baseHeight,
 	float widthTiles,
 	bool slopeInX,
 	float heightStep,
 	bool reverseGradient,
-	bool useTapering) {
+	bool useTapering) const {
 	const int perpDx = slopeInX ? 0 : 1;
 	const int perpDz = slopeInX ? 1 : 0;
 
 	const int effectiveWidth = BridgeApproachGeometry::GetEffectiveWidthTiles(widthTiles);
 	const auto widthOffsets = BridgeApproachGeometry::GetWidthOffsetBounds(effectiveWidth);
 
-	const float halfWidth = static_cast<float>(effectiveWidth) / 2.0f;
-	const float taperDenominator = static_cast<float>(
-		std::max(widthOffsets.negativeOffset, widthOffsets.positiveOffset));
+	// Whole tiles from the middle. An even width has two middle tiles.
+	const int taperSteps = (effectiveWidth - 1) / 2;
 
 	for (int offset = -widthOffsets.negativeOffset; offset <= widthOffsets.positiveOffset; ++offset) {
-		const float distFromCenter = static_cast<float>(std::abs(offset));
-		if (distFromCenter > halfWidth) continue;
-
 		float influence = 1.0f;
-		if (useTapering && taperDenominator > 0.0f) {
-			influence = std::clamp(
-				1.0f - (distFromCenter / taperDenominator),
-				0.0f, 1.0f);
+		if (useTapering && taperSteps > 0) {
+			const int fromMiddle = effectiveWidth % 2 == 0
+				? std::max(-offset, offset - 1)
+				: std::abs(offset);
+			influence = 1.0f - static_cast<float>(fromMiddle) / static_cast<float>(taperSteps);
 		}
 
-		ApplyBuildableGradeToTile_(
+		PlanTile_(
+			plan,
 			centerTileX + perpDx * offset,
 			centerTileZ + perpDz * offset,
 			baseHeight, influence, slopeInX, heightStep, reverseGradient);
 	}
 }
 
-auto BridgeApproachTool::ApplyBuildableGradeToTile_(
+void BridgeApproachTool::PlanTile_(
+	BridgeApproachPlan& plan,
 	const int tileX, const int tileZ,
 	const float baseHeight,
 	const float influence,
 	const bool slopeInX,
 	const float heightStep,
-	const bool reverseGradient) -> void {
+	const bool reverseGradient) const {
 	if (!IsValidTile(tileX, tileZ)) return;
 
-	Vector3 corners[4];
-	GetTileCorners(tileX, tileZ, corners);
+	plan.tiles.emplace_back(tileX, tileZ);
 
 	Vector3 target[4];
 
@@ -302,11 +262,22 @@ auto BridgeApproachTool::ApplyBuildableGradeToTile_(
 		target[3] = Vector3(tileX + 1, tileZ + 1, topH);
 	}
 
-	for (int i = 0; i < 4; ++i) {
-		SetAltitudeAtVertex(
-			static_cast<int>(target[i].x),
-			static_cast<int>(target[i].z),
-			Lerp(corners[i].height, target[i].height, influence)
-		);
+	for (const auto& corner : target) {
+		const int vertexX = static_cast<int>(corner.x);
+		const int vertexZ = static_cast<int>(corner.z);
+		int32_t& index = plan.vertexIndex[static_cast<size_t>(vertexZ) * (plan.tilesX + 1) + vertexX];
+		if (index < 0) {
+			index = static_cast<int32_t>(plan.vertices.size());
+			plan.vertices.push_back(BridgeApproachPlan::VertexDelta{
+				.vertexX = vertexX,
+				.vertexZ = vertexZ,
+				.currentHeight = terrain_->GetAltitudeAtVertex(vertexX, vertexZ),
+			});
+		}
+
+		// Tiles share vertices. The tile nearest to the middle sets the influence.
+		auto& vertex = plan.vertices[static_cast<size_t>(index)];
+		vertex.targetHeight = corner.height;
+		vertex.influence = std::max(vertex.influence, influence);
 	}
 }
