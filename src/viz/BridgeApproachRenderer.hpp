@@ -1,7 +1,7 @@
 #pragma once
 
 #include "cISTETerrain.h"
-#include "tools/bridge/BridgeApproachGeometry.hpp"
+#include "tools/bridge/BridgeApproachTool.hpp"
 #include "OverlayRenderer.hpp"
 
 class BridgeApproachRenderer : public OverlayRenderer {
@@ -16,10 +16,9 @@ public:
 
     void Update(
         cISTETerrain* terrain,
-        const BridgeApproachGeometry::ApproachParams& geometry,
+        const BridgeApproachPlan& plan,
         bool showHeightMarkers,
-        bool isValid,
-        BridgeApproachGeometry::ApproachSideMode sideMode
+        bool isValid
     );
 
     void ShowHoverTile(cISTETerrain* terrain, int tileX, int tileZ);
@@ -27,75 +26,8 @@ public:
     void ClearAll();
 
 private:
-    void BuildGroundLayer_(
-        cISTETerrain* terrain,
-        const BridgeApproachGeometry::ApproachParams& geometry,
-        BridgeApproachGeometry::ApproachSideMode sideMode
-    );
-
-    void BuildApproachLayer_(
-        cISTETerrain* terrain,
-        const BridgeApproachGeometry::ApproachParams& geometry,
-        bool isValid,
-        BridgeApproachGeometry::ApproachSideMode sideMode
-    );
-
-    void BuildHeightMarkerLayer_(
-        cISTETerrain* terrain,
-        const BridgeApproachGeometry::ApproachParams& geometry,
-        BridgeApproachGeometry::ApproachSideMode sideMode
-    );
-
-    // Single-approach helpers — called twice (start side, end side)
-    void BuildSingleApproachGround_(
-        cISTETerrain* terrain,
-        float bridgeEndX, float bridgeEndZ,
-        float dirX, float dirZ,
-        float perpX, float perpZ,
-        float halfWidth,
-        float approachLength
-    );
-
-    void BuildSingleApproachGeometry_(
-        cISTETerrain* terrain,
-        float bridgeEndX, float bridgeEndZ,
-        float dirX, float dirZ,
-        float perpX, float perpZ,
-        float bridgeHeight,
-        float halfWidth,
-        float approachLength,
-        uint32_t layerId,
-        bool forceInvalid
-    );
-
-    void EmitNodeMarker_(
-        float worldX,
-        float worldZ,
-        float currentHeight,
-        float predictedHeight,
-        uint32_t color);
-
-    void BuildSingleHeightMarkers_(
-        cISTETerrain* terrain,
-        float bridgeEndX, float bridgeEndZ,
-        float dirX, float dirZ,
-        float bridgeHeight,
-        float approachLength
-    );
-
-    static float SampleTerrainHeight_(
-        cISTETerrain* terrain,
-        float worldX, float worldZ
-    );
-
-    static float SampleBoundaryTerrainHeight_(
-        cISTETerrain* terrain,
-        float worldX, float worldZ,
-        float outwardDirX, float outwardDirZ
-    );
-
-    static float CalculateApproachHeight_(
-        float terrainHeight, float bridgeHeight,
-        float t, float approachLength
-    );
+    void BuildGround_(cISTETerrain* terrain, const BridgeApproachPlan& plan);
+    void BuildDeck_(cISTETerrain* terrain, const BridgeApproachPlan& plan, bool isValid);
+    void BuildFill_(cISTETerrain* terrain, const BridgeApproachPlan& plan, bool isValid);
+    void BuildMarkers_(const BridgeApproachPlan& plan);
 };

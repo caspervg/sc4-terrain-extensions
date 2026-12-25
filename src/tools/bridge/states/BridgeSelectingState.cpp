@@ -7,40 +7,11 @@
 #include "cRZBaseString.h"
 #include "controls/StatefulDragViewInputControl.hpp"
 #include "tools/bridge/BridgeApproachGeometry.hpp"
+#include "tools/bridge/BridgeApproachTool.hpp"
 #include "tools/bridge/BridgePlacement.hpp"
 #include "tools/bridge/BridgeToolSettings.hpp"
 #include "viz/BridgeApproachRenderer.hpp"
 #include "utils/Logger.h"
-
-namespace {
-
-float SampleTileHeight(void* context, const int tileX, const int tileZ) {
-	auto* terrain = static_cast<cISTETerrain*>(context);
-	return BridgeApproachGeometry::SampleTileAverageHeight(terrain, tileX, tileZ);
-}
-
-std::optional<BridgeApproachGeometry::ApproachParams> BuildPreviewGeometry(
-	cISTETerrain* terrain,
-	const BridgePlacement& placement,
-	const BridgeToolSettings& settings) {
-	if (!terrain) return std::nullopt;
-
-	const int maxTileX = static_cast<int>(terrain->CellCountX()) - 1;
-	const int maxTileZ = static_cast<int>(terrain->CellCountZ()) - 1;
-
-	return BridgeApproachGeometry::BuildApproachParams(
-		placement,
-		settings.height.value,
-		settings.grade.value,
-		static_cast<float>(settings.widthTiles.value),
-		maxTileX,
-		maxTileZ,
-		&SampleTileHeight,
-		terrain
-	);
-}
-
-} // namespace
 
 BridgeSelectingState::BridgeSelectingState(BridgeToolSettings& settings,
                                            BridgeApproachRenderer& renderer,
@@ -116,19 +87,15 @@ void BridgeSelectingState::RebuildPreview_(StatefulDragViewInputControl& ctrl, c
 	ctrl.ClearSelections();
 
 	if (placement.has_value()) {
-		const auto geometry = BuildPreviewGeometry(ctrl.GetTerrain(), *placement, settings_);
-		if (!geometry.has_value()) {
-			renderer_.ClearAll();
-			return;
-		}
-
-		renderer_.Update(
-			ctrl.GetTerrain(),
-			*geometry,
-			settings_.showHeightMarkers,
-			isValid,
-			settings_.sideMode
-		);
+		const auto plan = BridgeApproachTool(ctrl.GetTerrain()).BuildPlan(
+			*placement,
+			settings_.height.value,
+			-1.0f,
+			settings_.grade.value,
+			static_cast<float>(settings_.widthTiles.value),
+			false,
+			settings_.sideMode);
+		renderer_.Update(ctrl.GetTerrain(), plan, settings_.showHeightMarkers, isValid);
 	} else {
 		renderer_.ClearAll();
 	}

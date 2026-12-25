@@ -4,6 +4,7 @@
 #include <cmath>
 
 namespace {
+constexpr float kTileSize = 16.0f;
 constexpr float kGroundHeightOffset = 0.05f;
 constexpr float kHoverHeightOffset = 0.09f;
 constexpr float kOverlayHeightOffset = 0.20f;
@@ -13,9 +14,7 @@ constexpr float kOutlineThickness = 3.0f;
 constexpr float kRailThickness = 1.5f;
 constexpr float kDeckThickness = 2.0f;
 constexpr float kNodeCrossSize = 1.55f;
-constexpr float kRungThickness = 2.5f;
 constexpr float kSideStrutThickness = 1.5f;
-constexpr float kOutsideTileOffset = 16.0f;
 constexpr uint32_t kGroundColor = 0x4A9A9A9Au;
 constexpr uint32_t kHoverColor = 0xD0101010u;
 constexpr uint32_t kInvalidColor = 0xD0C84A4Au;
@@ -56,25 +55,20 @@ uint32_t NodeColorForDelta(const float delta) {
 
 void BridgeApproachRenderer::Update(
     cISTETerrain* terrain,
-    const BridgeApproachGeometry::ApproachParams& geometry,
+    const BridgeApproachPlan& plan,
     const bool showHeightMarkers,
-    const bool isValid,
-    const BridgeApproachGeometry::ApproachSideMode sideMode) {
+    const bool isValid) {
     if (!terrain) {
         ClearAll();
         return;
     }
 
-    ClearLayer(kLayerHover);
-    ClearLayer(kLayerFill);
-    ClearLayer(kLayerOutline);
-    ClearLayer(kLayerGround);
-    BuildGroundLayer_(terrain, geometry, sideMode);
-    BuildApproachLayer_(terrain, geometry, isValid, sideMode);
-
-    ClearLayer(kLayerMarkers);
+    ClearAll();
+    BuildGround_(terrain, plan);
+    BuildDeck_(terrain, plan, isValid);
+    BuildFill_(terrain, plan, isValid);
     if (showHeightMarkers) {
-        BuildHeightMarkerLayer_(terrain, geometry, sideMode);
+        BuildMarkers_(plan);
     }
 }
 
@@ -107,423 +101,108 @@ void BridgeApproachRenderer::ClearAll() {
     ClearLayer(kLayerHover);
 }
 
-void BridgeApproachRenderer::BuildGroundLayer_(
-    cISTETerrain* terrain,
-    const BridgeApproachGeometry::ApproachParams& p,
-    const BridgeApproachGeometry::ApproachSideMode sideMode) {
-    const float halfWidth = static_cast<float>(p.effectiveWidthTiles) * 8.0f;
-
-    const float leftStartTerrain = SampleBoundaryTerrainHeight_(terrain, p.bridgeStartWorldX - p.perpX * halfWidth, p.bridgeStartWorldZ - p.perpZ * halfWidth, -p.perpX, -p.perpZ);
-    const float rightStartTerrain = SampleBoundaryTerrainHeight_(terrain, p.bridgeStartWorldX + p.perpX * halfWidth, p.bridgeStartWorldZ + p.perpZ * halfWidth, p.perpX, p.perpZ);
-    const float leftEndTerrain = SampleBoundaryTerrainHeight_(terrain, p.bridgeEndWorldX - p.perpX * halfWidth, p.bridgeEndWorldZ - p.perpZ * halfWidth, -p.perpX, -p.perpZ);
-    const float rightEndTerrain = SampleBoundaryTerrainHeight_(terrain, p.bridgeEndWorldX + p.perpX * halfWidth, p.bridgeEndWorldZ + p.perpZ * halfWidth, p.perpX, p.perpZ);
-
-    const OverlayVertex v1 = {
-        p.bridgeStartWorldX - p.perpX * halfWidth,
-        leftStartTerrain + kGroundHeightOffset,
-        p.bridgeStartWorldZ - p.perpZ * halfWidth,
-        kGroundColor
-    };
-    const OverlayVertex v2 = {
-        p.bridgeStartWorldX + p.perpX * halfWidth,
-        rightStartTerrain + kGroundHeightOffset,
-        p.bridgeStartWorldZ + p.perpZ * halfWidth,
-        kGroundColor
-    };
-    const OverlayVertex v3 = {
-        p.bridgeEndWorldX + p.perpX * halfWidth,
-        rightEndTerrain + kGroundHeightOffset,
-        p.bridgeEndWorldZ + p.perpZ * halfWidth,
-        kGroundColor
-    };
-    const OverlayVertex v4 = {
-        p.bridgeEndWorldX - p.perpX * halfWidth,
-        leftEndTerrain + kGroundHeightOffset,
-        p.bridgeEndWorldZ - p.perpZ * halfWidth,
-        kGroundColor
+void BridgeApproachRenderer::BuildGround_(cISTETerrain* terrain, const BridgeApproachPlan& plan) {
+    const auto corner = [&](const int vertexX, const int vertexZ) {
+        return OverlayVertex{
+            vertexX * kTileSize,
+            terrain->GetAltitudeAtVertex(vertexX, vertexZ) + kGroundHeightOffset,
+            vertexZ * kTileSize,
+            kGroundColor};
     };
 
-    EmitQuad(v1, v2, v3, v4, kGroundColor, kLayerGround);
-
-    if (BridgeApproachGeometry::IncludesStartApproach(sideMode)) {
-        BuildSingleApproachGround_(
-            terrain,
-            p.bridgeStartWorldX, p.bridgeStartWorldZ,
-            p.startDirX, p.startDirZ,
-            p.perpX, p.perpZ,
-            halfWidth,
-            p.startApproachLength);
-    }
-
-    if (BridgeApproachGeometry::IncludesEndApproach(sideMode)) {
-        BuildSingleApproachGround_(
-            terrain,
-            p.bridgeEndWorldX, p.bridgeEndWorldZ,
-            p.endDirX, p.endDirZ,
-            p.perpX, p.perpZ,
-            halfWidth,
-            p.endApproachLength);
+    for (const auto& tile : plan.tiles) {
+        EmitQuad(corner(tile.x, tile.y), corner(tile.x + 1, tile.y),
+                 corner(tile.x + 1, tile.y + 1), corner(tile.x, tile.y + 1),
+                 kGroundColor, kLayerGround);
     }
 }
 
-void BridgeApproachRenderer::BuildApproachLayer_(
+void BridgeApproachRenderer::BuildDeck_(
     cISTETerrain* terrain,
-    const BridgeApproachGeometry::ApproachParams& p,
-    const bool isValid,
-    const BridgeApproachGeometry::ApproachSideMode sideMode) {
-    const float halfWidth = static_cast<float>(p.effectiveWidthTiles) * 8.0f;
+    const BridgeApproachPlan& plan,
+    const bool isValid) {
+    const auto& p = plan.geometry;
+    const float halfWidth = static_cast<float>(p.effectiveWidthTiles) * kTileSize * 0.5f;
+    const float terrainHeight = (terrain->GetAltitudeAtNearestGrid(p.bridgeStartWorldX, p.bridgeStartWorldZ)
+        + terrain->GetAltitudeAtNearestGrid(p.bridgeEndWorldX, p.bridgeEndWorldZ)) * 0.5f;
+    const uint32_t color = isValid ? ColorForDelta(p.bridgeHeight - terrainHeight) : kInvalidColor;
 
-    const float leftStartTerrain = SampleBoundaryTerrainHeight_(terrain, p.bridgeStartWorldX - p.perpX * halfWidth, p.bridgeStartWorldZ - p.perpZ * halfWidth, -p.perpX, -p.perpZ);
-    const float rightStartTerrain = SampleBoundaryTerrainHeight_(terrain, p.bridgeStartWorldX + p.perpX * halfWidth, p.bridgeStartWorldZ + p.perpZ * halfWidth, p.perpX, p.perpZ);
-    const float leftEndTerrain = SampleBoundaryTerrainHeight_(terrain, p.bridgeEndWorldX - p.perpX * halfWidth, p.bridgeEndWorldZ - p.perpZ * halfWidth, -p.perpX, -p.perpZ);
-    const float rightEndTerrain = SampleBoundaryTerrainHeight_(terrain, p.bridgeEndWorldX + p.perpX * halfWidth, p.bridgeEndWorldZ + p.perpZ * halfWidth, p.perpX, p.perpZ);
-    const float deckDelta = p.bridgeHeight - ((leftStartTerrain + rightStartTerrain + leftEndTerrain + rightEndTerrain) * 0.25f);
-    const uint32_t deckColor = isValid ? ColorForDelta(deckDelta) : kInvalidColor;
-
-    const OverlayVertex v1 = {
-        p.bridgeStartWorldX - p.perpX * halfWidth,
-        p.bridgeHeight + kOverlayHeightOffset,
-        p.bridgeStartWorldZ - p.perpZ * halfWidth,
-        deckColor
+    const auto corner = [&](const float worldX, const float worldZ, const float side) {
+        return OverlayVertex{
+            worldX + p.perpX * halfWidth * side,
+            p.bridgeHeight + kOverlayHeightOffset,
+            worldZ + p.perpZ * halfWidth * side,
+            color};
     };
-    const OverlayVertex v2 = {
-        p.bridgeStartWorldX + p.perpX * halfWidth,
-        p.bridgeHeight + kOverlayHeightOffset,
-        p.bridgeStartWorldZ + p.perpZ * halfWidth,
-        deckColor
-    };
-    const OverlayVertex v3 = {
-        p.bridgeEndWorldX + p.perpX * halfWidth,
-        p.bridgeHeight + kOverlayHeightOffset,
-        p.bridgeEndWorldZ + p.perpZ * halfWidth,
-        deckColor
-    };
-    const OverlayVertex v4 = {
-        p.bridgeEndWorldX - p.perpX * halfWidth,
-        p.bridgeHeight + kOverlayHeightOffset,
-        p.bridgeEndWorldZ - p.perpZ * halfWidth,
-        deckColor
-    };
+    const OverlayVertex v1 = corner(p.bridgeStartWorldX, p.bridgeStartWorldZ, -1.0f);
+    const OverlayVertex v2 = corner(p.bridgeStartWorldX, p.bridgeStartWorldZ, 1.0f);
+    const OverlayVertex v3 = corner(p.bridgeEndWorldX, p.bridgeEndWorldZ, 1.0f);
+    const OverlayVertex v4 = corner(p.bridgeEndWorldX, p.bridgeEndWorldZ, -1.0f);
 
-    EmitScreenLine(v1, v2, kOutlineThickness, deckColor, kLayerOutline);
-    EmitScreenLine(v2, v3, kDeckThickness, deckColor, kLayerOutline);
-    EmitScreenLine(v3, v4, kOutlineThickness, deckColor, kLayerOutline);
-    EmitScreenLine(v4, v1, kDeckThickness, deckColor, kLayerOutline);
-
-    if (BridgeApproachGeometry::IncludesStartApproach(sideMode)) {
-        BuildSingleApproachGeometry_(
-            terrain,
-            p.bridgeStartWorldX, p.bridgeStartWorldZ,
-            p.startDirX, p.startDirZ,
-            p.perpX, p.perpZ,
-            p.bridgeHeight, halfWidth,
-            p.startApproachLength,
-            kLayerFill, !isValid);
-    }
-
-    if (BridgeApproachGeometry::IncludesEndApproach(sideMode)) {
-        BuildSingleApproachGeometry_(
-            terrain,
-            p.bridgeEndWorldX, p.bridgeEndWorldZ,
-            p.endDirX, p.endDirZ,
-            p.perpX, p.perpZ,
-            p.bridgeHeight, halfWidth,
-            p.endApproachLength,
-            kLayerFill, !isValid);
-    }
+    EmitScreenLine(v1, v2, kOutlineThickness, color, kLayerOutline);
+    EmitScreenLine(v2, v3, kDeckThickness, color, kLayerOutline);
+    EmitScreenLine(v3, v4, kOutlineThickness, color, kLayerOutline);
+    EmitScreenLine(v4, v1, kDeckThickness, color, kLayerOutline);
 }
 
-void BridgeApproachRenderer::BuildHeightMarkerLayer_(
+void BridgeApproachRenderer::BuildFill_(
     cISTETerrain* terrain,
-    const BridgeApproachGeometry::ApproachParams& p,
-    const BridgeApproachGeometry::ApproachSideMode sideMode) {
-    if (BridgeApproachGeometry::IncludesStartApproach(sideMode)) {
-        BuildSingleHeightMarkers_(
-            terrain,
-            p.bridgeStartWorldX, p.bridgeStartWorldZ,
-            p.startDirX, p.startDirZ,
-            p.bridgeHeight, p.startApproachLength);
-    }
+    const BridgeApproachPlan& plan,
+    const bool isValid) {
+    const auto point = [](const BridgeApproachPlan::VertexDelta& vertex, const uint32_t color) {
+        return OverlayVertex{
+            vertex.vertexX * kTileSize,
+            vertex.PredictedHeight() + kOverlayHeightOffset,
+            vertex.vertexZ * kTileSize,
+            color};
+    };
 
-    if (BridgeApproachGeometry::IncludesEndApproach(sideMode)) {
-        BuildSingleHeightMarkers_(
-            terrain,
-            p.bridgeEndWorldX, p.bridgeEndWorldZ,
-            p.endDirX, p.endDirZ,
-            p.bridgeHeight, p.endApproachLength);
-    }
-}
+    constexpr int kNeighbours[4][2] = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+    for (const auto& vertex : plan.vertices) {
+        for (int i = 0; i < 4; ++i) {
+            const int neighbourX = vertex.vertexX + kNeighbours[i][0];
+            const int neighbourZ = vertex.vertexZ + kNeighbours[i][1];
+            const auto* neighbour = plan.FindVertex(neighbourX, neighbourZ);
 
-void BridgeApproachRenderer::BuildSingleApproachGround_(
-    cISTETerrain* terrain,
-    const float bridgeEndX, const float bridgeEndZ,
-    const float dirX, const float dirZ,
-    const float perpX, const float perpZ,
-    const float halfWidth,
-    const float approachLength) {
-    const int steps = static_cast<int>(approachLength * 4);
-    if (steps <= 0) return;
-
-    for (int i = 0; i < steps; ++i) {
-        const float t0 = static_cast<float>(i) / static_cast<float>(steps);
-        const float t1 = static_cast<float>(i + 1) / static_cast<float>(steps);
-
-        const float dist0 = approachLength * t0 * 16.0f;
-        const float dist1 = approachLength * t1 * 16.0f;
-
-        const float x0 = bridgeEndX + dirX * dist0;
-        const float z0 = bridgeEndZ + dirZ * dist0;
-        const float x1 = bridgeEndX + dirX * dist1;
-        const float z1 = bridgeEndZ + dirZ * dist1;
-
-        const float leftX0 = x0 - perpX * halfWidth;
-        const float leftZ0 = z0 - perpZ * halfWidth;
-        const float rightX0 = x0 + perpX * halfWidth;
-        const float rightZ0 = z0 + perpZ * halfWidth;
-        const float leftX1 = x1 - perpX * halfWidth;
-        const float leftZ1 = z1 - perpZ * halfWidth;
-        const float rightX1 = x1 + perpX * halfWidth;
-        const float rightZ1 = z1 + perpZ * halfWidth;
-
-        const float leftToeX0 = leftX0 - perpX * kOutsideTileOffset;
-        const float leftToeZ0 = leftZ0 - perpZ * kOutsideTileOffset;
-        const float rightToeX0 = rightX0 + perpX * kOutsideTileOffset;
-        const float rightToeZ0 = rightZ0 + perpZ * kOutsideTileOffset;
-        const float leftToeX1 = leftX1 - perpX * kOutsideTileOffset;
-        const float leftToeZ1 = leftZ1 - perpZ * kOutsideTileOffset;
-        const float rightToeX1 = rightX1 + perpX * kOutsideTileOffset;
-        const float rightToeZ1 = rightZ1 + perpZ * kOutsideTileOffset;
-
-        const float leftTerrain0 = SampleBoundaryTerrainHeight_(terrain, leftX0, leftZ0, -perpX, -perpZ);
-        const float rightTerrain0 = SampleBoundaryTerrainHeight_(terrain, rightX0, rightZ0, perpX, perpZ);
-        const float leftTerrain1 = SampleBoundaryTerrainHeight_(terrain, leftX1, leftZ1, -perpX, -perpZ);
-        const float rightTerrain1 = SampleBoundaryTerrainHeight_(terrain, rightX1, rightZ1, perpX, perpZ);
-        const float centerTerrain0 = SampleTerrainHeight_(terrain, x0, z0);
-        const float centerTerrain1 = SampleTerrainHeight_(terrain, x1, z1);
-        const float leftToeY0 = SampleTerrainHeight_(terrain, leftToeX0, leftToeZ0);
-        const float rightToeY0 = SampleTerrainHeight_(terrain, rightToeX0, rightToeZ0);
-        const float leftToeY1 = SampleTerrainHeight_(terrain, leftToeX1, leftToeZ1);
-        const float rightToeY1 = SampleTerrainHeight_(terrain, rightToeX1, rightToeZ1);
-
-        EmitQuad(
-            {leftX0, leftTerrain0 + kGroundHeightOffset, leftZ0, kGroundColor},
-            {rightX0, rightTerrain0 + kGroundHeightOffset, rightZ0, kGroundColor},
-            {rightX1, rightTerrain1 + kGroundHeightOffset, rightZ1, kGroundColor},
-            {leftX1, leftTerrain1 + kGroundHeightOffset, leftZ1, kGroundColor},
-            kGroundColor,
-            kLayerGround);
-
-        EmitQuad(
-            {leftToeX0, leftToeY0 + kGroundHeightOffset, leftToeZ0, kGroundColor},
-            {leftX0, leftTerrain0 + kGroundHeightOffset, leftZ0, kGroundColor},
-            {leftX1, leftTerrain1 + kGroundHeightOffset, leftZ1, kGroundColor},
-            {leftToeX1, leftToeY1 + kGroundHeightOffset, leftToeZ1, kGroundColor},
-            kGroundColor,
-            kLayerGround);
-
-        EmitQuad(
-            {rightX0, rightTerrain0 + kGroundHeightOffset, rightZ0, kGroundColor},
-            {rightToeX0, rightToeY0 + kGroundHeightOffset, rightToeZ0, kGroundColor},
-            {rightToeX1, rightToeY1 + kGroundHeightOffset, rightToeZ1, kGroundColor},
-            {rightX1, rightTerrain1 + kGroundHeightOffset, rightZ1, kGroundColor},
-            kGroundColor,
-            kLayerGround);
-    }
-}
-
-void BridgeApproachRenderer::BuildSingleApproachGeometry_(
-    cISTETerrain* terrain,
-    const float bridgeEndX, const float bridgeEndZ,
-    const float dirX, const float dirZ,
-    const float perpX, const float perpZ,
-    const float bridgeHeight,
-    const float halfWidth,
-    const float approachLength,
-    const uint32_t layerId,
-    const bool forceInvalid) {
-    const int steps = static_cast<int>(approachLength * 4);
-    if (steps <= 0) return;
-
-    for (int i = 0; i < steps; ++i) {
-        const float t0 = static_cast<float>(i) / static_cast<float>(steps);
-        const float t1 = static_cast<float>(i + 1) / static_cast<float>(steps);
-
-        const float dist0 = approachLength * t0 * 16.0f;
-        const float dist1 = approachLength * t1 * 16.0f;
-
-        const float x0 = bridgeEndX + dirX * dist0;
-        const float z0 = bridgeEndZ + dirZ * dist0;
-        const float x1 = bridgeEndX + dirX * dist1;
-        const float z1 = bridgeEndZ + dirZ * dist1;
-
-        const float leftX0 = x0 - perpX * halfWidth;
-        const float leftZ0 = z0 - perpZ * halfWidth;
-        const float rightX0 = x0 + perpX * halfWidth;
-        const float rightZ0 = z0 + perpZ * halfWidth;
-        const float leftX1 = x1 - perpX * halfWidth;
-        const float leftZ1 = z1 - perpZ * halfWidth;
-        const float rightX1 = x1 + perpX * halfWidth;
-        const float rightZ1 = z1 + perpZ * halfWidth;
-
-        const float leftToeX0 = leftX0 - perpX * kOutsideTileOffset;
-        const float leftToeZ0 = leftZ0 - perpZ * kOutsideTileOffset;
-        const float rightToeX0 = rightX0 + perpX * kOutsideTileOffset;
-        const float rightToeZ0 = rightZ0 + perpZ * kOutsideTileOffset;
-        const float leftToeX1 = leftX1 - perpX * kOutsideTileOffset;
-        const float leftToeZ1 = leftZ1 - perpZ * kOutsideTileOffset;
-        const float rightToeX1 = rightX1 + perpX * kOutsideTileOffset;
-        const float rightToeZ1 = rightZ1 + perpZ * kOutsideTileOffset;
-
-        const float leftTerrain0 = SampleBoundaryTerrainHeight_(terrain, leftX0, leftZ0, -perpX, -perpZ);
-        const float rightTerrain0 = SampleBoundaryTerrainHeight_(terrain, rightX0, rightZ0, perpX, perpZ);
-        const float leftTerrain1 = SampleBoundaryTerrainHeight_(terrain, leftX1, leftZ1, -perpX, -perpZ);
-        const float rightTerrain1 = SampleBoundaryTerrainHeight_(terrain, rightX1, rightZ1, perpX, perpZ);
-        const float centerTerrain0 = SampleTerrainHeight_(terrain, x0, z0);
-        const float centerTerrain1 = SampleTerrainHeight_(terrain, x1, z1);
-
-        const float leftY0 = CalculateApproachHeight_(leftTerrain0, bridgeHeight, 1.0f - t0, approachLength);
-        const float rightY0 = CalculateApproachHeight_(rightTerrain0, bridgeHeight, 1.0f - t0, approachLength);
-        const float leftY1 = CalculateApproachHeight_(leftTerrain1, bridgeHeight, 1.0f - t1, approachLength);
-        const float rightY1 = CalculateApproachHeight_(rightTerrain1, bridgeHeight, 1.0f - t1, approachLength);
-        const float centerY0 = (leftY0 + rightY0) * 0.5f;
-        const float centerY1 = (leftY1 + rightY1) * 0.5f;
-
-        const float leftToeY0 = SampleTerrainHeight_(terrain, leftToeX0, leftToeZ0);
-        const float rightToeY0 = SampleTerrainHeight_(terrain, rightToeX0, rightToeZ0);
-        const float leftToeY1 = SampleTerrainHeight_(terrain, leftToeX1, leftToeZ1);
-        const float rightToeY1 = SampleTerrainHeight_(terrain, rightToeX1, rightToeZ1);
-
-        const auto lineColor = [&](const float a, const float b) {
-            if (forceInvalid) {
-                return kInvalidColor;
+            if (neighbour) {
+                if (i >= 2) continue; // The other vertex draws this line.
+                const uint32_t color = isValid
+                    ? NodeColorForDelta((vertex.Delta() + neighbour->Delta()) * 0.5f)
+                    : kInvalidColor;
+                EmitScreenLine(point(vertex, color), point(*neighbour, color),
+                               kRailThickness, color, kLayerFill);
+            } else if (neighbourX >= 0 && neighbourZ >= 0
+                && neighbourX <= plan.tilesX && neighbourZ <= plan.tilesZ) {
+                // The tile outside the approach slopes to its unchanged vertices.
+                const uint32_t color = isValid ? NodeColorForDelta(vertex.Delta()) : kInvalidColor;
+                EmitScreenLine(point(vertex, color),
+                               {neighbourX * kTileSize,
+                                terrain->GetAltitudeAtVertex(neighbourX, neighbourZ) + kOverlayHeightOffset,
+                                neighbourZ * kTileSize,
+                                color},
+                               kSideStrutThickness, color, kLayerFill);
             }
-            return NodeColorForDelta((a + b) * 0.5f);
-        };
-
-        const uint32_t centerColor = lineColor(centerY0 - centerTerrain0, centerY1 - centerTerrain1);
-        const uint32_t leftColor = lineColor(leftY0 - leftTerrain0, leftY1 - leftTerrain1);
-        const uint32_t rightColor = lineColor(rightY0 - rightTerrain0, rightY1 - rightTerrain1);
-        const uint32_t leftToeColor = lineColor(leftY0 - leftToeY0, leftY1 - leftToeY1);
-        const uint32_t rightToeColor = lineColor(rightY0 - rightToeY0, rightY1 - rightToeY1);
-
-        EmitScreenLine({x0, centerY0 + kOverlayHeightOffset, z0, centerColor},
-                 {x1, centerY1 + kOverlayHeightOffset, z1, centerColor},
-                 kRailThickness, centerColor, layerId);
-        EmitScreenLine({leftX0, leftY0 + kOverlayHeightOffset, leftZ0, leftColor},
-                 {leftX1, leftY1 + kOverlayHeightOffset, leftZ1, leftColor},
-                 kRailThickness, leftColor, layerId);
-        EmitScreenLine({rightX0, rightY0 + kOverlayHeightOffset, rightZ0, rightColor},
-                 {rightX1, rightY1 + kOverlayHeightOffset, rightZ1, rightColor},
-                 kRailThickness, rightColor, layerId);
-        EmitScreenLine({leftToeX0, leftToeY0 + kOverlayHeightOffset, leftToeZ0, leftToeColor},
-                 {leftToeX1, leftToeY1 + kOverlayHeightOffset, leftToeZ1, leftToeColor},
-                 kRailThickness, leftToeColor, layerId);
-        EmitScreenLine({rightToeX0, rightToeY0 + kOverlayHeightOffset, rightToeZ0, rightToeColor},
-                 {rightToeX1, rightToeY1 + kOverlayHeightOffset, rightToeZ1, rightToeColor},
-                 kRailThickness, rightToeColor, layerId);
-
-        if ((i % 4) == 0 || i == (steps - 1)) {
-            const uint32_t rungColor = forceInvalid
-                ? kInvalidColor
-                : NodeColorForDelta(((leftY0 - leftTerrain0) + (rightY0 - rightTerrain0)) * 0.5f);
-            EmitScreenLine({leftX0, leftY0 + kOverlayHeightOffset, leftZ0, rungColor},
-                     {rightX0, rightY0 + kOverlayHeightOffset, rightZ0, rungColor},
-                     kRungThickness, rungColor, layerId);
-        }
-
-        if ((i % 2) == 0 || i == (steps - 1)) {
-            const uint32_t leftStrutColor = forceInvalid
-                ? kInvalidColor
-                : NodeColorForDelta(leftY0 - leftToeY0);
-            const uint32_t rightStrutColor = forceInvalid
-                ? kInvalidColor
-                : NodeColorForDelta(rightY0 - rightToeY0);
-
-            EmitScreenLine({leftX0, leftY0 + kOverlayHeightOffset, leftZ0, leftStrutColor},
-                     {leftToeX0, leftToeY0 + kOverlayHeightOffset, leftToeZ0, leftStrutColor},
-                     kSideStrutThickness, leftStrutColor, layerId);
-            EmitScreenLine({rightX0, rightY0 + kOverlayHeightOffset, rightZ0, rightStrutColor},
-                     {rightToeX0, rightToeY0 + kOverlayHeightOffset, rightToeZ0, rightStrutColor},
-                     kSideStrutThickness, rightStrutColor, layerId);
         }
     }
 }
 
-void BridgeApproachRenderer::EmitNodeMarker_(
-    const float worldX,
-    const float worldZ,
-    const float currentHeight,
-    const float predictedHeight,
-    const uint32_t color) {
-    if (std::abs(predictedHeight - currentHeight) > 0.05f) {
-        EmitScreenLine(
-            {worldX, currentHeight + 0.03f, worldZ, color},
-            {worldX, predictedHeight + kOverlayHeightOffset, worldZ, color},
-            kMarkerThickness,
-            color,
-            kLayerMarkers);
+void BridgeApproachRenderer::BuildMarkers_(const BridgeApproachPlan& plan) {
+    for (const auto& vertex : plan.vertices) {
+        const uint32_t color = NodeColorForDelta(vertex.Delta());
+        const float worldX = vertex.vertexX * kTileSize;
+        const float worldZ = vertex.vertexZ * kTileSize;
+        const float predictedHeight = vertex.PredictedHeight() + kOverlayHeightOffset;
+
+        if (std::abs(vertex.Delta()) > 0.05f) {
+            EmitScreenLine({worldX, vertex.currentHeight + 0.03f, worldZ, color},
+                     {worldX, predictedHeight, worldZ, color},
+                     kMarkerThickness, color, kLayerMarkers);
+        }
+        EmitScreenLine({worldX - kNodeCrossSize, predictedHeight, worldZ, color},
+                 {worldX + kNodeCrossSize, predictedHeight, worldZ, color},
+                 kMarkerThickness, color, kLayerMarkers);
+        EmitScreenLine({worldX, predictedHeight, worldZ - kNodeCrossSize, color},
+                 {worldX, predictedHeight, worldZ + kNodeCrossSize, color},
+                 kMarkerThickness, color, kLayerMarkers);
     }
-
-    EmitScreenLine(
-        {worldX - kNodeCrossSize, predictedHeight + kOverlayHeightOffset, worldZ, color},
-        {worldX + kNodeCrossSize, predictedHeight + kOverlayHeightOffset, worldZ, color},
-        kMarkerThickness,
-        color,
-        kLayerMarkers);
-    EmitScreenLine(
-        {worldX, predictedHeight + kOverlayHeightOffset, worldZ - kNodeCrossSize, color},
-        {worldX, predictedHeight + kOverlayHeightOffset, worldZ + kNodeCrossSize, color},
-        kMarkerThickness,
-        color,
-        kLayerMarkers);
-}
-
-void BridgeApproachRenderer::BuildSingleHeightMarkers_(
-    cISTETerrain* terrain,
-    const float bridgeEndX, const float bridgeEndZ,
-    const float dirX, const float dirZ,
-    const float bridgeHeight,
-    const float approachLength) {
-    const int steps = static_cast<int>(approachLength * 4);
-    if (steps <= 0) return;
-
-    for (int i = 0; i <= steps; i += 4) {
-        const float t = static_cast<float>(i) / static_cast<float>(steps);
-        const float dist = approachLength * t * 16.0f;
-        const float x = bridgeEndX + dirX * dist;
-        const float z = bridgeEndZ + dirZ * dist;
-        const float terrainY = SampleTerrainHeight_(terrain, x, z);
-        const float approachY = CalculateApproachHeight_(terrainY, bridgeHeight, 1.0f - t, approachLength);
-        EmitNodeMarker_(x, z, terrainY, approachY, NodeColorForDelta(approachY - terrainY));
-    }
-}
-
-float BridgeApproachRenderer::SampleTerrainHeight_(
-    cISTETerrain* terrain,
-    const float worldX,
-    const float worldZ) {
-    if (!terrain) return 0.0f;
-    return terrain->GetAltitudeAtNearestGrid(worldX, worldZ);
-}
-
-float BridgeApproachRenderer::SampleBoundaryTerrainHeight_(
-    cISTETerrain* terrain,
-    const float worldX,
-    const float worldZ,
-    const float outwardDirX,
-    const float outwardDirZ) {
-    const float edgeSample = SampleTerrainHeight_(terrain, worldX, worldZ);
-    const float outsideSample = SampleTerrainHeight_(
-        terrain,
-        worldX + outwardDirX * kOutsideTileOffset,
-        worldZ + outwardDirZ * kOutsideTileOffset);
-    return (edgeSample + outsideSample) * 0.5f;
-}
-
-float BridgeApproachRenderer::CalculateApproachHeight_(
-    const float terrainHeight,
-    const float bridgeHeight,
-    const float t,
-    float) {
-    return terrainHeight + (bridgeHeight - terrainHeight) * t;
 }
