@@ -13,12 +13,14 @@ class cISTETerrain;
 class SnapshotPanel final : public ImGuiPanel {
 public:
     using PartialRestoreCallback = std::function<void(uint32_t snapshotId)>;
+    using CloseCallback = std::function<void()>;
     using DeferredAction = std::function<void()>;
 
     SnapshotPanel(SnapshotManager& mgr,
                   cISTETerrain* terrain,
                   SnapshotPreviewRenderer& renderer,
-                  PartialRestoreCallback onPartialRestore);
+                  PartialRestoreCallback onPartialRestore,
+                  CloseCallback onClose);
 
     void OnRender() override;
     void OnUpdate() override;
@@ -39,6 +41,7 @@ private:
     cISTETerrain* terrain_;
     SnapshotPreviewRenderer& renderer_;
     PartialRestoreCallback onPartialRestore_;
+    CloseCallback onClose_;
 
     char nameBuffer_[64]{};
     char descBuffer_[128]{};

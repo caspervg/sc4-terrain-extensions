@@ -12,11 +12,13 @@ SnapshotPanel::SnapshotPanel(
 	SnapshotManager& mgr,
 	cISTETerrain* terrain,
 	SnapshotPreviewRenderer& renderer,
-	PartialRestoreCallback onPartialRestore)
+	PartialRestoreCallback onPartialRestore,
+	CloseCallback onClose)
 	: mgr_(mgr)
 	, terrain_(terrain)
 	, renderer_(renderer)
 	, onPartialRestore_(std::move(onPartialRestore))
+	, onClose_(std::move(onClose))
 {
 }
 
@@ -31,7 +33,12 @@ void SnapshotPanel::OnUpdate() {
 void SnapshotPanel::OnRender() {
 	ImGui::SetNextWindowSize(ImVec2(280, 0), ImGuiCond_FirstUseEver);
 
-	if (!ImGui::Begin("Snapshots", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+	bool open = true;
+	const bool expanded = ImGui::Begin("Snapshots", &open, ImGuiWindowFlags_AlwaysAutoResize);
+	if (!open) {
+		DeferAction_(onClose_);
+	}
+	if (!expanded) {
 		ImGui::End();
 		return;
 	}

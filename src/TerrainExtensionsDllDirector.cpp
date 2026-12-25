@@ -327,6 +327,10 @@ void TerrainExtensionsDllDirector::PostCityInit_(
                 snapshotDragTool_->SetRestoreId(snapshotId);
                 dragToolManager_.ActivateTool(
                     snapshotDragTool_->GetCheatId(), city_, view3d_, winMgr_, overlayDrawManager_, &snapshotManager_);
+            },
+            [this]() {
+                snapshotPanelVisible_ = false;
+                imguiService_->SetPanelVisible(SnapshotPanel::kPanelId, false);
             });
 
         const auto desc = ImGuiPanelAdapter<SnapshotPanel>::MakeDesc(
