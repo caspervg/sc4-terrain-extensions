@@ -14,10 +14,10 @@ void ConstantGradeTool::RegisterArguments(args::Group& commands) {
 	mCommand = std::make_unique<args::Command>(commands, "constantgrade",
 		"Create path with constant grade");
 
-	mStartTileX = std::make_unique<args::Positional<int>>(*mCommand, "startx", "Start tile X");
-	mStartTileZ = std::make_unique<args::Positional<int>>(*mCommand, "startz", "Start tile Z");
-	mEndTileX = std::make_unique<args::Positional<int>>(*mCommand, "endx", "End tile X");
-	mEndTileZ = std::make_unique<args::Positional<int>>(*mCommand, "endz", "End tile Z");
+	mStartTileX = std::make_unique<args::Positional<int>>(*mCommand, "startx", "Start tile X", args::Options::Required);
+	mStartTileZ = std::make_unique<args::Positional<int>>(*mCommand, "startz", "Start tile Z", args::Options::Required);
+	mEndTileX = std::make_unique<args::Positional<int>>(*mCommand, "endx", "End tile X", args::Options::Required);
+	mEndTileZ = std::make_unique<args::Positional<int>>(*mCommand, "endz", "End tile Z", args::Options::Required);
 
 	mWidthTiles = std::make_unique<args::ValueFlag<float>>(*mCommand, "width",
 		"Path width in tiles",

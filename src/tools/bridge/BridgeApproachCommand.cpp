@@ -14,17 +14,17 @@ void BridgeApproachCommand::RegisterArguments(args::Group& commands) {
 		"Create bridge approaches at both ends of a bridge span");
 
 	mStartTileX = std::make_unique<args::Positional<int>>(
-		*mCommand, "startx", "Bridge start tile X");
+		*mCommand, "startx", "Bridge start tile X", args::Options::Required);
 	mStartTileZ = std::make_unique<args::Positional<int>>(
-		*mCommand, "startz", "Bridge start tile Z");
+		*mCommand, "startz", "Bridge start tile Z", args::Options::Required);
 	mEndTileX = std::make_unique<args::Positional<int>>(
-		*mCommand, "endx", "Bridge end tile X");
+		*mCommand, "endx", "Bridge end tile X", args::Options::Required);
 	mEndTileZ = std::make_unique<args::Positional<int>>(
-		*mCommand, "endz", "Bridge end tile Z");
+		*mCommand, "endz", "Bridge end tile Z", args::Options::Required);
 
 	mBridgeHeight = std::make_unique<args::ValueFlag<float>>(
 		*mCommand, "height", "Bridge deck height in metres",
-		args::Matcher{'h'});
+		args::Matcher{'h'}, args::Options::Required);
 	mApproachLength = std::make_unique<args::ValueFlag<float>>(
 		*mCommand, "length", "Approach length in tiles (-1 = auto)",
 		args::Matcher{'l'}, -1.0f);
@@ -44,7 +44,7 @@ void BridgeApproachCommand::RegisterArguments(args::Group& commands) {
 
 bool BridgeApproachCommand::ShouldExecute(
 	const args::ArgumentParser& parser) const {
-	return mCommand && *mCommand && mBridgeHeight && *mBridgeHeight;
+	return mCommand && *mCommand;
 }
 
 void BridgeApproachCommand::Execute(const args::ArgumentParser& parser) {

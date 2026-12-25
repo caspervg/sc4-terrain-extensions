@@ -12,8 +12,8 @@ void FlattenTool::RegisterArguments(args::Group& commands) {
     mCommand = std::make_unique<args::Command>(commands, "flatten",
         "Flatten terrain to specified height");
 
-    mTileX1 = std::make_unique<args::Positional<int>>(*mCommand, "x1", "Tile X coordinate");
-    mTileZ1 = std::make_unique<args::Positional<int>>(*mCommand, "z1", "Tile Z coordinate");
+    mTileX1 = std::make_unique<args::Positional<int>>(*mCommand, "x1", "Tile X coordinate", args::Options::Required);
+    mTileZ1 = std::make_unique<args::Positional<int>>(*mCommand, "z1", "Tile Z coordinate", args::Options::Required);
 
     mRectGroup = std::make_unique<args::Group>(
         *mCommand,
