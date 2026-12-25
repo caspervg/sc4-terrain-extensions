@@ -213,6 +213,9 @@ bool TerrainExtensionsDllDirector::PostAppInit() {
 }
 
 bool TerrainExtensionsDllDirector::PostAppShutdown() {
+    snapshotDragTool_ = nullptr;
+    dragToolManager_.Clear();
+
     if (tickServiceRegistered_) {
         mpFrameWork->RemoveFromTick(&tickService_);
         mpFrameWork->RemoveSystemService(&tickService_);
@@ -379,6 +382,9 @@ void TerrainExtensionsDllDirector::SetUpCommandTools_(
 void TerrainExtensionsDllDirector::SetUpDragTools_(
     cISC4City* pCity, cISC4View3DWin* pView3D)
 {
+    // The tools stay between cities, so that they keep the settings of the player.
+    if (!dragToolManager_.IsEmpty()) return;
+
     LOG_DEBUG("Setting up drag tools...");
 
     // Register drag tools here.
@@ -407,7 +413,6 @@ void TerrainExtensionsDllDirector::PreCityShutdown_(
     }
 
     dragToolManager_.DeactivateAll();
-    dragToolManager_.Clear();
     toolRegistry_.Clear();
 
     // Clean up snapshot system
@@ -436,7 +441,6 @@ void TerrainExtensionsDllDirector::PreCityShutdown_(
     overlayDrawManager_.Unregister(&snapshotRenderer_);
     overlayDrawManager_.Unregister(&contourRenderer_);
     overlayDrawManager_.Unregister(&slopeRenderer_);
-    snapshotDragTool_ = nullptr;
 
     cISC4View3DWin* localView3D = view3d_;
     view3d_ = nullptr;

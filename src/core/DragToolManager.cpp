@@ -84,16 +84,18 @@ bool DragToolManager::ActivateTool(
 }
 
 void DragToolManager::DeactivateAll() {
-	if (activeToolIdx_ < 0) return;
-
 	DeactivateCurrent_(view3d_);
+
+	// A tool that the game closed can still hold its control and the city objects.
+	for (const auto& tool : tools_) {
+		tool->Deactivate();
+	}
+	view3d_ = nullptr;
 }
 
 void DragToolManager::Clear() {
 	DeactivateAll();
 	tools_.clear();
-	activeToolIdx_ = -1;
-	view3d_ = nullptr;
 }
 
 void DragToolManager::DeactivateCurrent_(cISC4View3DWin* view3d) {

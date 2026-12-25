@@ -21,6 +21,7 @@ public:
     void DeactivateAll();
     void Clear();
 
+    bool IsEmpty() const noexcept { return tools_.empty(); }
     bool HasActiveTool() const noexcept { return activeToolIdx_ >= 0; }
 
 private:
