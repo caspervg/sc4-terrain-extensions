@@ -26,12 +26,6 @@ namespace
         uint32_t itemId,
         char activateTool)
     {
-        LOG_INFO(
-            "InvokeCatalogItemCommand(catalogClassId=0x{:08X}, itemId=0x{:08X}, activateTool={})",
-            catalogClassId,
-            itemId,
-            activateTool != 0);
-
         if (sDirector && TerrainCatalogHook::IsCustomTerrainItemId(itemId)) {
             LOG_INFO(
                 "Dispatching custom terrain catalog item 0x{:08X} from catalog class 0x{:08X}",
