@@ -74,6 +74,7 @@ void FlattenTool::Execute(const args::ArgumentParser& parser) {
         LOG_INFO("Flattening single tile ({},{})", tileX1, tileZ1);
     }
 
+    FireBeforeExecute();
     FlattenOperation operation(terrain_);
     operation.Apply(FlattenRequest{
         .x1 = tileX1,

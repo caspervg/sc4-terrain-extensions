@@ -12,6 +12,12 @@ public:
 		tools.push_back(std::move(tool));
 	}
 
+	void SetBeforeExecuteCallback(const std::function<void()>& cb) {
+		for (auto& tool : tools) {
+			tool->SetBeforeExecuteCallback(cb);
+		}
+	}
+
 	void RegisterAllArguments(args::Group& commands) {
 		for (auto& tool : tools) {
 			tool->RegisterArguments(commands);

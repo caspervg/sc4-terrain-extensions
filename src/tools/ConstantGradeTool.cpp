@@ -70,6 +70,7 @@ void ConstantGradeTool::Execute(const args::ArgumentParser& parser) {
 	LOG_INFO("Creating constant grade path from tile ({},{}) to ({},{}), width: {:.1f} tiles, falloff: {:.1f} tiles",
 		startTileX, startTileZ, endTileX, endTileZ, widthTiles, falloffTiles);
 
+	FireBeforeExecute();
 	CreateConstantGradePath(startTileX, startTileZ, endTileX, endTileZ,
 		widthTiles, gradePercent, startHeight, endHeight, autoHeight, falloffTiles);
 }

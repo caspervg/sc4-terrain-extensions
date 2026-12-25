@@ -87,6 +87,7 @@ void BridgeApproachCommand::Execute(const args::ArgumentParser& parser) {
 	         "height={:.2f} grade={:.1f}% width={:.1f} side={} taper={}",
 	         startX, startZ, endX, endZ, height, grade, width, side, taper);
 
+	FireBeforeExecute();
 	mTool.CreateBridgeApproaches(
 		startX, startZ, endX, endZ,
 		height, length, grade, width, taper, sideMode);

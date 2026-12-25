@@ -363,6 +363,11 @@ void TerrainExtensionsDllDirector::SetUpCommandTools_(
     toolRegistry_.RegisterTool(std::make_unique<ConstantGradeTool>(pTerrain));
     toolRegistry_.RegisterTool(std::make_unique<FlattenTool>(pTerrain));
     toolRegistry_.RegisterTool(std::make_unique<BridgeApproachCommand>(pTerrain));
+    toolRegistry_.SetBeforeExecuteCallback([this, pTerrain]() {
+        if (!snapshotManager_.IsAutoCaptureEnabled()) return;
+        snapshotManager_.CaptureAuto(pTerrain, "Before earthbender",
+            "Auto-captured before an earthbender command");
+    });
     toolRegistry_.ListTools();
     LOG_DEBUG("Command tools setup complete.");
 }

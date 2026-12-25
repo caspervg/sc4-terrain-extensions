@@ -1,5 +1,6 @@
 #pragma once
 #include <format>
+#include <functional>
 
 #include "args.hxx"
 #include "cISTETerrain.h"
@@ -17,7 +18,12 @@ public:
 	virtual const char* GetDescription() const = 0;
 	virtual const char* GetUsage() const = 0;
 
+	void SetBeforeExecuteCallback(std::function<void()> cb) { onBeforeExecute_ = std::move(cb); }
+
 protected:
+	// Call after the arguments are checked and before the terrain changes.
+	void FireBeforeExecute() const { if (onBeforeExecute_) onBeforeExecute_(); }
+
 	void RequireTileInCity(const int tileX, const int tileZ) const {
 		if (!IsValidTile(tileX, tileZ)) {
 			throw args::ValidationError(std::format(
@@ -25,4 +31,7 @@ protected:
 				tileX, tileZ, terrain_->CellCountX(), terrain_->CellCountZ()));
 		}
 	}
+
+private:
+	std::function<void()> onBeforeExecute_;
 };
