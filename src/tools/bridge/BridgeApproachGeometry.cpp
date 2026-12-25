@@ -12,11 +12,6 @@ namespace {
 constexpr float kTileSizeMetres = 16.0f;
 constexpr float kSafetyMargin = 1.2f;
 constexpr float kMinApproachLength = 2.0f;
-constexpr float kInitialApproachLength = 3.0f;
-constexpr int kMaxLengthIterations = 10;
-constexpr float kConvergenceThreshold = 0.5f;
-constexpr float kCurrentLengthWeight = 0.3f;
-constexpr float kRequiredLengthWeight = 0.7f;
 
 } // namespace
 
@@ -57,30 +52,21 @@ float CalculateOptimalApproachLength(
         return kMinApproachLength;
     }
 
-    float currentLength = kInitialApproachLength;
-
-    for (int i = 0; i < kMaxLengthIterations; ++i) {
-        int sampleX = bridgeX + static_cast<int>(dirX * currentLength);
-        int sampleZ = bridgeZ + static_cast<int>(dirZ * currentLength);
-        sampleX = std::clamp(sampleX, 0, maxTileX);
-        sampleZ = std::clamp(sampleZ, 0, maxTileZ);
-
-        const float terrainHeight = sampleTileHeight(sampleContext, sampleX, sampleZ);
+    // The shortest whole length that stays within the grade, or the last tile before the city edge.
+    const int stepX = static_cast<int>(std::lround(dirX));
+    const int stepZ = static_cast<int>(std::lround(dirZ));
+    int length = static_cast<int>(kMinApproachLength);
+    while (true) {
+        const int sampleX = std::clamp(bridgeX + stepX * length, 0, maxTileX);
+        const int sampleZ = std::clamp(bridgeZ + stepZ * length, 0, maxTileZ);
         const float requiredLength = CalculateRequiredApproachLength(
-            terrainHeight, bridgeHeight, maxGrade);
-
-        if (std::abs(requiredLength - currentLength) < kConvergenceThreshold) {
-            return requiredLength;
+            sampleTileHeight(sampleContext, sampleX, sampleZ), bridgeHeight, maxGrade);
+        const bool atEdge = sampleX != bridgeX + stepX * length || sampleZ != bridgeZ + stepZ * length;
+        if (static_cast<float>(length) >= requiredLength || atEdge || (stepX == 0 && stepZ == 0)) {
+            return static_cast<float>(length);
         }
-
-        currentLength = std::max(
-            kMinApproachLength,
-            kCurrentLengthWeight * currentLength +
-            kRequiredLengthWeight * requiredLength
-        );
+        ++length;
     }
-
-    return currentLength;
 }
 
 int GetEffectiveWidthTiles(const float widthTiles) {
