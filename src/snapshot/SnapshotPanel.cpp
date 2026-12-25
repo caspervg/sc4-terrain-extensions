@@ -133,9 +133,9 @@ void SnapshotPanel::RenderSnapshotActions_(int index) {
 	ImGui::SameLine();
 
 	if (confirmRestoreId_ == id) {
-		ImGui::SmallButton("Restore?");
+		ImGui::TextUnformatted("Restore?");
 		ImGui::SameLine();
-		if (ImGui::SmallButton("Y")) {
+		if (ImGui::SmallButton("Yes")) {
 			DeferAction_([this, id]() {
 				mgr_.RestoreFull(id, terrain_);
 				if (mgr_.GetPreviewId() != 0)
@@ -144,7 +144,7 @@ void SnapshotPanel::RenderSnapshotActions_(int index) {
 			confirmRestoreId_ = 0;
 		}
 		ImGui::SameLine();
-		if (ImGui::SmallButton("N")) {
+		if (ImGui::SmallButton("No")) {
 			confirmRestoreId_ = 0;
 		}
 	} else {
@@ -168,10 +168,10 @@ void SnapshotPanel::RenderSnapshotActions_(int index) {
 
 	if (confirmDeleteId_ == id) {
 		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 0.4f, 0.4f, 1));
-		ImGui::SmallButton("X?");
+		ImGui::TextUnformatted("Delete?");
 		ImGui::PopStyleColor();
 		ImGui::SameLine();
-		if (ImGui::SmallButton("Y##d")) {
+		if (ImGui::SmallButton("Yes##d")) {
 			mgr_.Remove(id);
 			confirmDeleteId_ = 0;
 			confirmRestoreId_ = 0;
@@ -180,12 +180,12 @@ void SnapshotPanel::RenderSnapshotActions_(int index) {
 			}
 		}
 		ImGui::SameLine();
-		if (ImGui::SmallButton("N##d")) {
+		if (ImGui::SmallButton("No##d")) {
 			confirmDeleteId_ = 0;
 		}
 	} else {
 		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.6f, 0.6f, 0.6f, 1));
-		if (ImGui::SmallButton("X")) {
+		if (ImGui::SmallButton("Delete")) {
 			confirmDeleteId_ = id;
 			confirmRestoreId_ = 0;
 		}
