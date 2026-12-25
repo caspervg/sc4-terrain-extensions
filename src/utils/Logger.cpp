@@ -40,7 +40,7 @@ void Logger::Initialize(const std::string &logName)
             std::filesystem::create_directories(logDir);
             
             std::string logPath = (logDir / (s_logName + ".log")).string();
-            sinks.push_back(std::make_shared<spdlog::sinks::basic_file_sink_mt>(logPath, false));
+            sinks.push_back(std::make_shared<spdlog::sinks::basic_file_sink_mt>(logPath, true));
         }
         
         s_logger = std::make_shared<spdlog::logger>(s_logName, sinks.begin(), sinks.end());
