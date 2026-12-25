@@ -392,6 +392,16 @@ void TerrainExtensionsDllDirector::SetUpDragTools_(
 void TerrainExtensionsDllDirector::PreCityShutdown_(
     cIGZMessage2Standard* pStandardMsg)
 {
+    // PostCityInit_ registers them again for the next city.
+    if (cheatCodeManager_) {
+        cheatCodeManager_->UnregisterCheatCode(kTerrainExtensionsCheatID);
+        cheatCodeManager_->UnregisterCheatCode(kTerrainExtensionsBridgeCheatID);
+        cheatCodeManager_->UnregisterCheatCode(kTerrainExtensionsSnapshotCheatID);
+        cheatCodeManager_->UnregisterCheatCode(kTerrainExtensionsContourCheatID);
+        cheatCodeManager_->UnregisterCheatCode(kTerrainExtensionsSlopeCheatID);
+        cheatCodeManager_->RemoveNotification2(this, 0);
+    }
+
     dragToolManager_.DeactivateAll();
     dragToolManager_.Clear();
     toolRegistry_.Clear();
