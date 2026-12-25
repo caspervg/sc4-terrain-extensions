@@ -50,13 +50,10 @@ bool SnapshotSelectingState::OnMouseMove(StatefulDragViewInputControl& ctrl, int
 
 bool SnapshotSelectingState::OnMouseUpL(StatefulDragViewInputControl& ctrl, int32_t x, int32_t z, uint32_t mod) {
 	int32_t tileX, tileZ;
-	if (!ctrl.ScreenToTile(x, z, tileX, tileZ)) {
-		ctrl.TransitionTo(ControlStateId::Hovering);
-		return true;
+	if (ctrl.ScreenToTile(x, z, tileX, tileZ)) {
+		dragState_.currentX = tileX;
+		dragState_.currentZ = tileZ;
 	}
-
-	dragState_.currentX = tileX;
-	dragState_.currentZ = tileZ;
 
 	ctrl.TransitionTo(ControlStateId::Executing);
 	return true;
