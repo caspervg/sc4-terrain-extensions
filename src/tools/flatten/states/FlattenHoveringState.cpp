@@ -1,5 +1,6 @@
 #include "FlattenHoveringState.hpp"
 
+#include <format>
 #include <sstream>
 
 #include "cRZBaseString.h"
@@ -119,7 +120,7 @@ void FlattenHoveringState::UpdateHintText_(StatefulDragViewInputControl& ctrl, c
     const bool hasPickedReference = CanPickReferenceTile(settings_) && dragState_.hasPickedReferenceTile;
     body << "Drag to flatten\n";
     if (hasPickedReference) {
-        body << "picked reference | target " << dragState_.pickedReferenceAverageHeight << "m";
+        body << "picked reference | target " << std::format("{:.1f}m", dragState_.pickedReferenceAverageHeight);
     } else {
         body << settings_.ModeLabel() << " | " << settings_.ValueLabel();
     }

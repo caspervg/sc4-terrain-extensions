@@ -1,5 +1,6 @@
 #include "FlattenPickingHeightState.hpp"
 
+#include <format>
 #include <sstream>
 
 #include "cISTETerrain.h"
@@ -136,7 +137,7 @@ void FlattenPickingHeightState::UpdateHintText_(
 
     cISTETerrain* terrain = ctrl.GetTerrain();
     if (hasHoverTile && terrain) {
-        body << "\naverage height " << SampleTileAverageHeight(terrain, tileX, tileZ) << "m";
+        body << "\naverage height " << std::format("{:.1f}m", SampleTileAverageHeight(terrain, tileX, tileZ));
     }
 
     body << "\nRight-click/Esc: use the first tile of each drag";

@@ -1,5 +1,6 @@
 #include "FlattenSelectingState.hpp"
 
+#include <format>
 #include <sstream>
 
 #include "cRZBaseString.h"
@@ -186,11 +187,11 @@ void FlattenSelectingState::UpdateCursor_(
         body << kCityEdgeWarning << '\n';
     }
     if (UsePickedReferenceTile(settings_, dragState_)) {
-        body << "picked reference | target " << preview.targetHeight << "m";
+        body << "picked reference | target " << std::format("{:.1f}m", preview.targetHeight);
     } else if (settings_.mode == FlattenHeightMode::Delta) {
         body << settings_.ModeLabel() << " | " << settings_.ValueLabel();
     } else {
-        body << settings_.ModeLabel() << " | target " << preview.targetHeight << "m";
+        body << settings_.ModeLabel() << " | target " << std::format("{:.1f}m", preview.targetHeight);
     }
     body << " | " << settings_.ShapeLabel();
     if (settings_.shape == FlattenShapeMode::LineMask) {
