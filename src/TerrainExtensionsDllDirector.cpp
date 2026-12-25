@@ -461,6 +461,9 @@ void TerrainExtensionsDllDirector::ProcessCheat_(
             snapshotPanelVisible_ = !snapshotPanelVisible_;
             imguiService_->SetPanelVisible(SnapshotPanel::kPanelId, snapshotPanelVisible_);
             LOG_INFO("Snapshot panel {}", snapshotPanelVisible_ ? "shown" : "hidden");
+        } else {
+            ShowMessageBox_("Snapshot panel",
+                "The snapshot panel is not available. Install or update SC4RenderServices.dll in your Plugins folder.");
         }
         return;
     }
