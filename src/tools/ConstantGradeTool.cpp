@@ -21,19 +21,19 @@ void ConstantGradeTool::RegisterArguments(args::Group& commands) {
 
 	mWidthTiles = std::make_unique<args::ValueFlag<float>>(*mCommand, "width",
 		"Path width in tiles",
-		args::Matcher{ 'w' }, 1.0f);
+		args::Matcher{"width", 'w'}, 1.0f);
 	mGradePercent = std::make_unique<args::ValueFlag<float>>(*mCommand, "grade",
 		"Target grade percentage",
-		args::Matcher{ 'g' }, -1000.0f);
+		args::Matcher{"grade", 'g'}, -1000.0f);
 	mStartHeight = std::make_unique<args::ValueFlag<float>>(*mCommand, "start",
 		"Start height",
-		args::Matcher{ 's' }, -1000.0f);
+		args::Matcher{"start", 's'}, -1000.0f);
 	mEndHeight = std::make_unique<args::ValueFlag<float>>(*mCommand, "end",
 		"End height",
-		args::Matcher{ 'e' }, -1000.0f);
-	mAutoHeight = std::make_unique<args::ValueFlag<bool>>(*mCommand, "auto",
+		args::Matcher{"end", 'e'}, -1000.0f);
+	mAutoHeight = std::make_unique<args::Flag>(*mCommand, "auto",
 		"Auto-detect heights",
-		args::Matcher{ 'a' }, false);
+		args::Matcher{"auto", 'a'});
 	mFalloffTiles = std::make_unique<args::ValueFlag<float>>(*mCommand, "falloff",
 		"Blend distance in tiles outside the graded band",
 		args::Matcher{"falloff"}, 3.0f);
@@ -55,7 +55,7 @@ void ConstantGradeTool::Execute(const args::ArgumentParser& parser) {
 	float gradePercent = args::get(*mGradePercent);
 	float startHeight = args::get(*mStartHeight);
 	float endHeight = args::get(*mEndHeight);
-	bool autoHeight = args::get(*mAutoHeight);
+	bool autoHeight = static_cast<bool>(*mAutoHeight);
 	const float falloffTiles = static_cast<bool>(*mHardEdges) ? 0.0f : args::get(*mFalloffTiles);
 
 	LOG_INFO("Creating constant grade path from tile ({},{}) to ({},{}), width: {:.1f} tiles, falloff: {:.1f} tiles",

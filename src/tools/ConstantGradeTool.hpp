@@ -10,8 +10,7 @@ private:
 	std::unique_ptr<args::Command> mCommand;
 	std::unique_ptr<args::Positional<int>> mStartTileX, mStartTileZ, mEndTileX, mEndTileZ;
 	std::unique_ptr<args::ValueFlag<float>> mWidthTiles, mGradePercent, mStartHeight, mEndHeight, mFalloffTiles;
-	std::unique_ptr<args::ValueFlag<bool>> mAutoHeight;
-	std::unique_ptr<args::Flag> mHardEdges;
+	std::unique_ptr<args::Flag> mAutoHeight, mHardEdges;
 
 public:
 	explicit ConstantGradeTool(cISTETerrain* terrain);

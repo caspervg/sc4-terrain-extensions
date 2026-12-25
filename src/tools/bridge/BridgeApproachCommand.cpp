@@ -24,16 +24,16 @@ void BridgeApproachCommand::RegisterArguments(args::Group& commands) {
 
 	mBridgeHeight = std::make_unique<args::ValueFlag<float>>(
 		*mCommand, "height", "Bridge deck height in metres",
-		args::Matcher{'h'}, args::Options::Required);
+		args::Matcher{"height", 'h'}, args::Options::Required);
 	mApproachLength = std::make_unique<args::ValueFlag<float>>(
 		*mCommand, "length", "Approach length in tiles (-1 = auto)",
-		args::Matcher{'l'}, -1.0f);
+		args::Matcher{"length", 'l'}, -1.0f);
 	mMaxGrade = std::make_unique<args::ValueFlag<float>>(
 		*mCommand, "grade", "Maximum grade percentage",
-		args::Matcher{'g'}, 6.0f);
+		args::Matcher{"grade", 'g'}, 6.0f);
 	mWidthTiles = std::make_unique<args::ValueFlag<float>>(
 		*mCommand, "width", "Approach width in tiles",
-		args::Matcher{'w'}, 2.0f);
+		args::Matcher{"width", 'w'}, 2.0f);
 	mSide = std::make_unique<args::ValueFlag<std::string>>(
 		*mCommand, "side", "Approach side mode: both, start, end, none",
 		args::Matcher{"side"}, "both");
