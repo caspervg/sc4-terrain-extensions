@@ -89,7 +89,7 @@ const char* GetApproachSideModeName(const ApproachSideMode sideMode) {
     case ApproachSideMode::End:
         return "End";
     case ApproachSideMode::None:
-        return "None";
+        return "Level ends only";
     }
 
     return "Both";

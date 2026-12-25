@@ -31,7 +31,7 @@ void BridgeSelectingState::OnEnter(StatefulDragViewInputControl& ctrl) {
 	const std::string body = std::format(
 		"Drag to set bridge span and width | Right-click/Esc: cancel\n{}",
 		settings_.parameters.BuildHintText(0));
-	const cRZBaseString title("Bridge builder");
+	const cRZBaseString title("Bridge Builder");
 	ctrl.SetCursorText(StatefulDragViewInputControl::kPrimaryCursorSlot, title, body.c_str());
 }
 

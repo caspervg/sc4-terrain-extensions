@@ -111,7 +111,7 @@ void ConstantGradeHoveringState::UpdateHintText_(
         settings_.IsLineMode() ? "\nHold Shift while dragging: snap to 45 deg" : "");
     ctrl.SetCursorText(
         StatefulDragViewInputControl::kPrimaryCursorSlot,
-        cRZBaseString("Constant grade"),
+        cRZBaseString("Grader"),
         cRZBaseString(body.c_str()));
 }
 

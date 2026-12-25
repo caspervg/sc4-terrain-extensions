@@ -163,7 +163,7 @@ bool ConstantGradeSelectingState::RebuildPreview_(
             settings_.parameters.BuildHintText(modifiers));
         ctrl.SetCursorText(
             StatefulDragViewInputControl::kPrimaryCursorSlot,
-            cRZBaseString("Constant grade"),
+            cRZBaseString("Grader"),
             cRZBaseString(body.c_str()));
         return false;
     }
@@ -194,7 +194,7 @@ bool ConstantGradeSelectingState::RebuildPreview_(
         settings_.IsLineMode() ? "\nHold Shift: snap to 45 deg" : "");
     ctrl.SetCursorText(
         StatefulDragViewInputControl::kPrimaryCursorSlot,
-        cRZBaseString("Constant grade"),
+        cRZBaseString("Grader"),
         cRZBaseString(body.c_str()));
     return true;
 }
