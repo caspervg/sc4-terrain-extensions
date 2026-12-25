@@ -477,6 +477,7 @@ Section "Uninstall"
 
   Delete "$SC4PluginsDir\SC4TerrainExtensions.dll"
   Delete "$SC4PluginsDir\SC4TerrainExtensions.dat"
+  Delete "$SC4PluginsDir\SC4TerrainExtensions.ini"
 
   Delete "$SC4ToolsDir\README.txt"
   Delete "$SC4ToolsDir\LICENSE.txt"
