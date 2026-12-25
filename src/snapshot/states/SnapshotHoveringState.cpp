@@ -35,10 +35,17 @@ void SnapshotHoveringState::OnEnter(StatefulDragViewInputControl& ctrl) {
 }
 
 void SnapshotHoveringState::OnExit(StatefulDragViewInputControl& ctrl) {
+	ctrl.ClearSelections();
 	ctrl.ClearCursorText(StatefulDragViewInputControl::kPrimaryCursorSlot);
 }
 
 bool SnapshotHoveringState::OnMouseMove(StatefulDragViewInputControl& ctrl, int32_t x, int32_t z, uint32_t mod) {
+	int32_t tileX, tileZ;
+	if (ctrl.ScreenToTile(x, z, tileX, tileZ)) {
+		(void)ctrl.MarkSelected(tileX, tileZ, tileX, tileZ, cISTETerrain::eHilightColorType::Blue, true);
+	} else {
+		ctrl.ClearSelections();
+	}
 	return true;
 }
 
