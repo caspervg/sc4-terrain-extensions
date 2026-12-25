@@ -263,7 +263,7 @@ std::string ContourMapTool::BuildHelpText_() const {
         "  Example: contour reset\n\n"
         "Options for contour set:\n"
         "  --interval=<meters>\n"
-        "      Contour interval in meters. Must be > 0.\n"
+        "      Contour interval in meters. Must be 0.1 or more.\n"
         "  --minor-thickness=<value>\n"
         "      Minor contour thickness in world units. Must be > 0.\n"
         "  --major-thickness=<value>\n"

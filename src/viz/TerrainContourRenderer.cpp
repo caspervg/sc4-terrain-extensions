@@ -21,6 +21,7 @@ struct ContourPoint {
 
 constexpr float kEdgeEpsilon = 1e-5f;
 constexpr float kPointDedupEpsilon = 1e-3f;
+constexpr float kMinIntervalMeters = 0.1f;
 constexpr size_t kMaxLabelAnchors = 256;
 constexpr float kMinLabelAnchorSpacing = 96.0f; // world units
 
@@ -240,8 +241,9 @@ void TerrainContourRenderer::ClearAll() {
 }
 
 bool TerrainContourRenderer::ValidateConfig_(const ContourRenderConfig& config, std::string* error) {
-    if (config.intervalMeters <= 0.0f) {
-        if (error) *error = "--interval must be > 0.";
+    // Below this, adding the interval to a height can leave the float unchanged. Also rejects NaN.
+    if (!(config.intervalMeters >= kMinIntervalMeters) || !std::isfinite(config.intervalMeters)) {
+        if (error) *error = "--interval must be 0.1 or more.";
         return false;
     }
     if (config.minorThickness <= 0.0f) {
