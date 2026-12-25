@@ -77,6 +77,16 @@ Function .onInit
   Call NormalizeDirPath
   Pop $GameRoot
   StrCpy $SC4PluginsDir "$DOCUMENTS\SimCity 4\Plugins"
+
+  ; An update starts with the folders of the last install.
+  ReadRegStr $0 HKCU "${APP_REG_KEY}" "GameRoot"
+  ${If} $0 != ""
+    StrCpy $GameRoot $0
+  ${EndIf}
+  ReadRegStr $0 HKCU "${APP_REG_KEY}" "PluginsDir"
+  ${If} $0 != ""
+    StrCpy $SC4PluginsDir $0
+  ${EndIf}
 FunctionEnd
 
 Function NormalizeDirPath
