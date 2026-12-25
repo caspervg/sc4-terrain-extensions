@@ -96,6 +96,23 @@ void TerrainContourRenderer::Rebuild(cISTETerrain* terrain) {
     const uint32_t cellsX = verticesX - 1;
     const uint32_t cellsZ = verticesZ - 1;
 
+    // The cells that each level crosses, so a level does not visit the whole map.
+    std::vector<std::vector<uint32_t>> cellsByLevel(static_cast<size_t>(endIndex - startIndex) + 1);
+    for (uint32_t tz = 0; tz < cellsZ; ++tz) {
+        for (uint32_t tx = 0; tx < cellsX; ++tx) {
+            const float* row0 = &heights[static_cast<size_t>(tz) * verticesX + tx];
+            const float* row1 = row0 + verticesX;
+            const float localMin = std::min({row0[0], row0[1], row1[0], row1[1]});
+            const float localMax = std::max({row0[0], row0[1], row1[0], row1[1]});
+            // This can include a level too many on each side. The exact test is below.
+            const int first = std::max(startIndex, static_cast<int>(std::floor(localMin / config_.intervalMeters)));
+            const int last = std::min(endIndex, static_cast<int>(std::ceil(localMax / config_.intervalMeters)));
+            for (int index = first; index <= last; ++index) {
+                cellsByLevel[index - startIndex].push_back(tz * cellsX + tx);
+            }
+        }
+    }
+
     for (int contourIndex = startIndex; contourIndex <= endIndex; ++contourIndex) {
         const float level = static_cast<float>(contourIndex) * config_.intervalMeters;
         const bool major = IsMajorLevel_(level, contourIndex, config_);
@@ -108,120 +125,120 @@ void TerrainContourRenderer::Rebuild(cISTETerrain* terrain) {
             : 0.5f;
         const uint32_t color = ContourColor_(normalized, major, config_);
 
-        for (uint32_t tz = 0; tz < cellsZ; ++tz) {
-            for (uint32_t tx = 0; tx < cellsX; ++tx) {
-                const int x0 = static_cast<int>(tx);
-                const int z0 = static_cast<int>(tz);
-                const int x1 = x0 + 1;
-                const int z1 = z0 + 1;
+        for (const uint32_t cell : cellsByLevel[contourIndex - startIndex]) {
+            const uint32_t tx = cell % cellsX;
+            const uint32_t tz = cell / cellsX;
+            const int x0 = static_cast<int>(tx);
+            const int z0 = static_cast<int>(tz);
+            const int x1 = x0 + 1;
+            const int z1 = z0 + 1;
 
-                const float h00 = heights[static_cast<size_t>(z0) * verticesX + x0];
-                const float h10 = heights[static_cast<size_t>(z0) * verticesX + x1];
-                const float h01 = heights[static_cast<size_t>(z1) * verticesX + x0];
-                const float h11 = heights[static_cast<size_t>(z1) * verticesX + x1];
+            const float h00 = heights[static_cast<size_t>(z0) * verticesX + x0];
+            const float h10 = heights[static_cast<size_t>(z0) * verticesX + x1];
+            const float h01 = heights[static_cast<size_t>(z1) * verticesX + x0];
+            const float h11 = heights[static_cast<size_t>(z1) * verticesX + x1];
 
-                const float localMin = std::min(std::min(h00, h10), std::min(h01, h11));
-                const float localMax = std::max(std::max(h00, h10), std::max(h01, h11));
-                if (level < localMin || level > localMax) continue;
+            const float localMin = std::min(std::min(h00, h10), std::min(h01, h11));
+            const float localMax = std::max(std::max(h00, h10), std::max(h01, h11));
+            if (level < localMin || level > localMax) continue;
 
-                std::array<ContourPoint, 4> rawPoints{};
-                int rawCount = 0;
+            std::array<ContourPoint, 4> rawPoints{};
+            int rawCount = 0;
 
-                auto addIntersection = [&](float ha, float hb, float ax, float az, float bx, float bz) {
-                    float ix = 0.0f;
-                    float iz = 0.0f;
-                    if (!IntersectEdge_(level, ha, hb, ax, az, bx, bz, ix, iz)) return;
-                    if (rawCount < 4) {
-                        rawPoints[rawCount++] = {ix, iz};
-                    }
+            auto addIntersection = [&](float ha, float hb, float ax, float az, float bx, float bz) {
+                float ix = 0.0f;
+                float iz = 0.0f;
+                if (!IntersectEdge_(level, ha, hb, ax, az, bx, bz, ix, iz)) return;
+                if (rawCount < 4) {
+                    rawPoints[rawCount++] = {ix, iz};
+                }
+            };
+
+            addIntersection(h00, h10, static_cast<float>(x0), static_cast<float>(z0),
+                static_cast<float>(x1), static_cast<float>(z0)); // Top
+            addIntersection(h10, h11, static_cast<float>(x1), static_cast<float>(z0),
+                static_cast<float>(x1), static_cast<float>(z1)); // Right
+            addIntersection(h11, h01, static_cast<float>(x1), static_cast<float>(z1),
+                static_cast<float>(x0), static_cast<float>(z1)); // Bottom
+            addIntersection(h01, h00, static_cast<float>(x0), static_cast<float>(z1),
+                static_cast<float>(x0), static_cast<float>(z0)); // Left
+
+            if (rawCount < 2) continue;
+
+            std::vector<ContourPoint> points;
+            points.reserve(static_cast<size_t>(rawCount));
+            for (int i = 0; i < rawCount; ++i) {
+                const ContourPoint p = rawPoints[i];
+                const bool duplicate = std::any_of(points.begin(), points.end(), [&](const ContourPoint& existing) {
+                    return std::abs(existing.x - p.x) < kPointDedupEpsilon
+                        && std::abs(existing.z - p.z) < kPointDedupEpsilon;
+                });
+                if (!duplicate) {
+                    points.push_back(p);
+                }
+            }
+
+            if (points.size() == 2) {
+                const float y = level + kHeightOffset;
+                const float wx0 = points[0].x * kTileSize;
+                const float wz0 = points[0].z * kTileSize;
+                const float wx1 = points[1].x * kTileSize;
+                const float wz1 = points[1].z * kTileSize;
+                EmitLine({wx0, y, wz0, color}, {wx1, y, wz1, color}, thickness, color, kLayerContours);
+
+                if (major) {
+                    TryAddLabelAnchor_(majorLabelText, wx0, wz0, wx1, wz1, y + kLabelHeightOffset, majorSegmentCounter);
+                    ++majorSegmentCounter;
+                }
+            } else if (points.size() == 4) {
+                // Saddle cell case: pair by nearest-neighbor to avoid crossing segments.
+                const auto dist2 = [](const ContourPoint& a, const ContourPoint& b) {
+                    const float dx = a.x - b.x;
+                    const float dz = a.z - b.z;
+                    return dx * dx + dz * dz;
                 };
 
-                addIntersection(h00, h10, static_cast<float>(x0), static_cast<float>(z0),
-                    static_cast<float>(x1), static_cast<float>(z0)); // Top
-                addIntersection(h10, h11, static_cast<float>(x1), static_cast<float>(z0),
-                    static_cast<float>(x1), static_cast<float>(z1)); // Right
-                addIntersection(h11, h01, static_cast<float>(x1), static_cast<float>(z1),
-                    static_cast<float>(x0), static_cast<float>(z1)); // Bottom
-                addIntersection(h01, h00, static_cast<float>(x0), static_cast<float>(z1),
-                    static_cast<float>(x0), static_cast<float>(z0)); // Left
-
-                if (rawCount < 2) continue;
-
-                std::vector<ContourPoint> points;
-                points.reserve(static_cast<size_t>(rawCount));
-                for (int i = 0; i < rawCount; ++i) {
-                    const ContourPoint p = rawPoints[i];
-                    const bool duplicate = std::any_of(points.begin(), points.end(), [&](const ContourPoint& existing) {
-                        return std::abs(existing.x - p.x) < kPointDedupEpsilon
-                            && std::abs(existing.z - p.z) < kPointDedupEpsilon;
-                    });
-                    if (!duplicate) {
-                        points.push_back(p);
+                float bestDistance = std::numeric_limits<float>::max();
+                int i0 = 0;
+                int i1 = 1;
+                for (int a = 0; a < 4; ++a) {
+                    for (int b = a + 1; b < 4; ++b) {
+                        const float d = dist2(points[a], points[b]);
+                        if (d < bestDistance) {
+                            bestDistance = d;
+                            i0 = a;
+                            i1 = b;
+                        }
                     }
                 }
 
-                if (points.size() == 2) {
-                    const float y = level + kHeightOffset;
-                    const float wx0 = points[0].x * kTileSize;
-                    const float wz0 = points[0].z * kTileSize;
-                    const float wx1 = points[1].x * kTileSize;
-                    const float wz1 = points[1].z * kTileSize;
-                    EmitLine({wx0, y, wz0, color}, {wx1, y, wz1, color}, thickness, color, kLayerContours);
+                std::array<int, 2> rest{};
+                int idx = 0;
+                for (int i = 0; i < 4; ++i) {
+                    if (i != i0 && i != i1) rest[idx++] = i;
+                }
 
-                    if (major) {
-                        TryAddLabelAnchor_(majorLabelText, wx0, wz0, wx1, wz1, y + kLabelHeightOffset, majorSegmentCounter);
-                        ++majorSegmentCounter;
-                    }
-                } else if (points.size() == 4) {
-                    // Saddle cell case: pair by nearest-neighbor to avoid crossing segments.
-                    const auto dist2 = [](const ContourPoint& a, const ContourPoint& b) {
-                        const float dx = a.x - b.x;
-                        const float dz = a.z - b.z;
-                        return dx * dx + dz * dz;
-                    };
+                const float y = level + kHeightOffset;
+                const float wx0 = points[i0].x * kTileSize;
+                const float wz0 = points[i0].z * kTileSize;
+                const float wx1 = points[i1].x * kTileSize;
+                const float wz1 = points[i1].z * kTileSize;
+                EmitLine({wx0, y, wz0, color}, {wx1, y, wz1, color}, thickness, color, kLayerContours);
 
-                    float bestDistance = std::numeric_limits<float>::max();
-                    int i0 = 0;
-                    int i1 = 1;
-                    for (int a = 0; a < 4; ++a) {
-                        for (int b = a + 1; b < 4; ++b) {
-                            const float d = dist2(points[a], points[b]);
-                            if (d < bestDistance) {
-                                bestDistance = d;
-                                i0 = a;
-                                i1 = b;
-                            }
-                        }
-                    }
+                if (major) {
+                    TryAddLabelAnchor_(majorLabelText, wx0, wz0, wx1, wz1, y + kLabelHeightOffset, majorSegmentCounter);
+                    ++majorSegmentCounter;
+                }
 
-                    std::array<int, 2> rest{};
-                    int idx = 0;
-                    for (int i = 0; i < 4; ++i) {
-                        if (i != i0 && i != i1) rest[idx++] = i;
-                    }
+                const float wx2 = points[rest[0]].x * kTileSize;
+                const float wz2 = points[rest[0]].z * kTileSize;
+                const float wx3 = points[rest[1]].x * kTileSize;
+                const float wz3 = points[rest[1]].z * kTileSize;
+                EmitLine({wx2, y, wz2, color}, {wx3, y, wz3, color}, thickness, color, kLayerContours);
 
-                    const float y = level + kHeightOffset;
-                    const float wx0 = points[i0].x * kTileSize;
-                    const float wz0 = points[i0].z * kTileSize;
-                    const float wx1 = points[i1].x * kTileSize;
-                    const float wz1 = points[i1].z * kTileSize;
-                    EmitLine({wx0, y, wz0, color}, {wx1, y, wz1, color}, thickness, color, kLayerContours);
-
-                    if (major) {
-                        TryAddLabelAnchor_(majorLabelText, wx0, wz0, wx1, wz1, y + kLabelHeightOffset, majorSegmentCounter);
-                        ++majorSegmentCounter;
-                    }
-
-                    const float wx2 = points[rest[0]].x * kTileSize;
-                    const float wz2 = points[rest[0]].z * kTileSize;
-                    const float wx3 = points[rest[1]].x * kTileSize;
-                    const float wz3 = points[rest[1]].z * kTileSize;
-                    EmitLine({wx2, y, wz2, color}, {wx3, y, wz3, color}, thickness, color, kLayerContours);
-
-                    if (major) {
-                        TryAddLabelAnchor_(majorLabelText, wx2, wz2, wx3, wz3, y + kLabelHeightOffset, majorSegmentCounter);
-                        ++majorSegmentCounter;
-                    }
+                if (major) {
+                    TryAddLabelAnchor_(majorLabelText, wx2, wz2, wx3, wz3, y + kLabelHeightOffset, majorSegmentCounter);
+                    ++majorSegmentCounter;
                 }
             }
         }
