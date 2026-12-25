@@ -84,6 +84,7 @@ void BridgeSelectingState::RebuildPreview_(StatefulDragViewInputControl& ctrl, c
 
 	const auto placement = ResolvePlacementFromDrag_();
 	const bool isValid = placement.has_value() && placement->IsValid();
+	std::string warning;
 	ctrl.ClearSelections();
 
 	if (placement.has_value()) {
@@ -96,6 +97,11 @@ void BridgeSelectingState::RebuildPreview_(StatefulDragViewInputControl& ctrl, c
 			false,
 			settings_.sideMode);
 		renderer_.Update(ctrl.GetTerrain(), plan, settings_.showHeightMarkers, isValid);
+
+		if (isValid && plan.steepestGradePercent > settings_.grade.value + 0.05f) {
+			warning = std::format("Too steep: no room before the city edge, grade is {:.1f}%\n",
+			                      plan.steepestGradePercent);
+		}
 	} else {
 		renderer_.ClearAll();
 	}
@@ -107,7 +113,7 @@ void BridgeSelectingState::RebuildPreview_(StatefulDragViewInputControl& ctrl, c
 		: (widthTooWide
 			? std::format("Too wide - max {} tiles | Right-click to cancel", settings_.widthTiles.maxValue)
 			: std::string("Too short - drag further | Right-click to cancel"));
-	const std::string body = std::format("{}\n{}", statusText, settings_.parameters.BuildHintText(modifiers));
+	const std::string body = std::format("{}\n{}{}", statusText, warning, settings_.parameters.BuildHintText(modifiers));
 
 	ctrl.SetCursorText(StatefulDragViewInputControl::kPrimaryCursorSlot, "Bridge Builder", body);
 }
