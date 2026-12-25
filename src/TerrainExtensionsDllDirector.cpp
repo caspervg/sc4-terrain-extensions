@@ -134,7 +134,7 @@ bool TerrainExtensionsDllDirector::DoMessage(cIGZMessage2* pMsg) {
         UpdateCheck::ShowNotice();
         break;
     case kSC4MessageTerrainRedisplayed:
-        if (contourRenderer_.IsEnabled() || slopeRenderer_.IsEnabled()) {
+        if (contourRenderer_.IsEnabled() || slopeRenderer_.IsEnabled() || snapshotManager_.GetPreviewId() != 0) {
             terrainRefreshPending_ = true;
         }
         if (snapshotManager_.IsTerrainAutoCaptureEnabled()) {
@@ -647,6 +647,9 @@ void TerrainExtensionsDllDirector::OnTick_()
             }
             if (slopeRenderer_.IsEnabled()) {
                 slopeRenderer_.Rebuild(terrain);
+            }
+            if (const auto* preview = snapshotManager_.GetById(snapshotManager_.GetPreviewId())) {
+                snapshotRenderer_.Rebuild(*preview, terrain);
             }
             LOG_DEBUG("OnTick_: refreshed terrain overlays after terrain redisplay message");
         }
