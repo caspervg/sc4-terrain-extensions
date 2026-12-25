@@ -63,11 +63,3 @@ std::string ConstantGradeSettings::FalloffLabel() const {
     }
     return std::format("{} tiles", falloffTiles.value);
 }
-
-std::string ConstantGradeSettings::ValueLabel() const {
-    return std::format(
-        "grade {:.1f}% | falloff {} | shape {}",
-        gradePercent.value,
-        FalloffLabel(),
-        ShapeLabel());
-}

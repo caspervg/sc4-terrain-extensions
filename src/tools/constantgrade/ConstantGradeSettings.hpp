@@ -41,5 +41,4 @@ struct ConstantGradeSettings {
     [[nodiscard]] const char* ShapeLabel() const noexcept;
     [[nodiscard]] std::string LineWidthLabel() const;
     [[nodiscard]] std::string FalloffLabel() const;
-    [[nodiscard]] std::string ValueLabel() const;
 };

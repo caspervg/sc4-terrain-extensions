@@ -97,8 +97,8 @@ void ConstantGradeHoveringState::UpdateHintText_(
     StatefulDragViewInputControl& ctrl,
     const uint32_t modifiers) const {
     const std::string body = std::format(
-        "Drag to create constant grade path\n{}\n{}\nD: toggle rectangle/line{}",
-        settings_.ValueLabel(),
+        "Drag to create constant grade path\nshape {}\n{}\nD: toggle rectangle/line{}",
+        settings_.ShapeLabel(),
         settings_.parameters.BuildHintText(modifiers),
         settings_.IsLineMode() ? "\nHold Shift while dragging: snap to 45 deg" : "");
     ctrl.SetCursorText(
