@@ -605,6 +605,12 @@ void TerrainExtensionsDllDirector::CaptureTerrainSnapshotIfPending_()
         return;
     }
 
+    if (terrainAutoSnapshotLastTick_ != 0
+        && now - terrainAutoSnapshotLastTick_ < kTerrainAutoSnapshotMinIntervalMs)
+    {
+        return;
+    }
+
     cISTETerrain* terrain = city_->GetTerrain();
     if (!terrain) {
         return;
@@ -613,12 +619,6 @@ void TerrainExtensionsDllDirector::CaptureTerrainSnapshotIfPending_()
     if (!snapshotManager_.TerrainDiffersFromLatest(terrain)) {
         terrainSnapshotPending_ = false;
         LOG_DEBUG("CaptureTerrainSnapshotIfPending_: skipped; terrain matches latest snapshot");
-        return;
-    }
-
-    if (terrainAutoSnapshotLastTick_ != 0
-        && now - terrainAutoSnapshotLastTick_ < kTerrainAutoSnapshotMinIntervalMs)
-    {
         return;
     }
 
