@@ -1,4 +1,7 @@
 #include "Logger.h"
+
+#include <Windows.h>
+
 #include <filesystem>
 #include <cstdlib>
 
@@ -7,6 +10,25 @@
 std::shared_ptr<spdlog::logger> Logger::s_logger = nullptr;
 bool Logger::s_initialized = false;
 std::string Logger::s_logName = "UnknownDllMod";
+
+namespace {
+// The player can move Documents, for example to OneDrive. This runs in DllMain, where the shell
+// functions for this are not safe, so it reads the registry.
+std::filesystem::path GetLogDirectory()
+{
+    char documents[MAX_PATH]{};
+    DWORD size = sizeof(documents);
+    if (RegGetValueA(HKEY_CURRENT_USER,
+                     "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders",
+                     "Personal", RRF_RT_REG_SZ, nullptr, documents, &size) == ERROR_SUCCESS && documents[0] != '\0')
+    {
+        return std::filesystem::path(documents) / "SimCity 4";
+    }
+
+    const char* userProfile = std::getenv("USERPROFILE");
+    return userProfile ? std::filesystem::path(userProfile) / "Documents" / "SimCity 4" : std::filesystem::path();
+}
+}
 
 std::shared_ptr<spdlog::logger> Logger::Get()
 {
@@ -33,10 +55,9 @@ void Logger::Initialize(const std::string &logName)
         sinks.push_back(std::make_shared<spdlog::sinks::msvc_sink_mt>());
         
         // Add file sink - write to user's Documents folder where SC4 can find it
-        std::string userProfile = std::getenv("USERPROFILE") ? std::getenv("USERPROFILE") : "";
-        if (!userProfile.empty())
+        const std::filesystem::path logDir = GetLogDirectory();
+        if (!logDir.empty())
         {
-            std::filesystem::path logDir = std::filesystem::path(userProfile) / "Documents" / "SimCity 4";
             std::filesystem::create_directories(logDir);
             
             std::string logPath = (logDir / (s_logName + ".log")).string();
@@ -51,9 +72,8 @@ void Logger::Initialize(const std::string &logName)
         s_initialized = true;
         
         s_logger->info("{} logger initialized", s_logName);
-        if (!userProfile.empty())
+        if (!logDir.empty())
         {
-            std::filesystem::path logDir = std::filesystem::path(userProfile) / "Documents" / "SimCity 4";
             std::string logPath = (logDir / (s_logName + ".log")).string();
             s_logger->info("Logging to file: {}", logPath);
         }
