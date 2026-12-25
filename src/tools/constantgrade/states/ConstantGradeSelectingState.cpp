@@ -11,6 +11,7 @@
 #include "utils/Logger.h"
 
 namespace {
+constexpr int32_t kTabKey = 0x09;
 constexpr int32_t kToggleShapeKey = 0x44; // D
 constexpr int32_t kShiftKey = 0x10;
 }
@@ -118,6 +119,11 @@ bool ConstantGradeSelectingState::OnKeyDown(
         return RebuildPreview_(ctrl, mod);
     }
 
+    if (vk == kTabKey) {
+        settings_.joinTerrain = !settings_.joinTerrain;
+        return RebuildPreview_(ctrl, mod);
+    }
+
     if (vk == kShiftKey) {
         dragState_.snapAngle = true;
         return RebuildPreview_(ctrl, mod);
@@ -174,13 +180,14 @@ bool ConstantGradeSelectingState::RebuildPreview_(
     renderer_.ShowHoverTile(ctrl.GetTerrain(), dragState_.currentX, dragState_.currentZ);
 
     const std::string body = std::format(
-        "Release to apply | Right-click/Esc: cancel\n{}length {} tiles | width {} tiles | start {:.1f}m | end {:.1f}m\n"
-        "dir {}{}\n{}\nD: toggle rectangle/line{}",
+        "Release to apply | Right-click/Esc: cancel\n{}length {} tiles | width {} tiles | start {:.1f}m | end {:.1f}m | grade {:.1f}%\n"
+        "dir {}{}\n{}\nTab: fixed grade/join terrain\nD: toggle rectangle/line{}",
         ChangesCityEdge(ctrl.GetTerrain(), preview->vertices) ? std::format("{}\n", kCityEdgeWarning) : "",
         preview->pathLengthTiles,
         preview->requestedWidthTiles,
         preview->startHeight,
         preview->endHeight,
+        preview->gradePercent,
         DescribeConstantGradeDirection(*request),
         dragState_.snapAngle ? " [snapped]" : "",
         settings_.parameters.BuildHintText(modifiers),

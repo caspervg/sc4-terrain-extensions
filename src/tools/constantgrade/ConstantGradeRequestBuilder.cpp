@@ -64,7 +64,7 @@ std::optional<ConstantGradeRequest> BuildConstantGradeRequest(
             .endTileX = dragState.startX + offset.x,
             .endTileZ = dragState.startZ + offset.z,
             .widthTiles = static_cast<float>(settings.lineWidthTiles.value),
-            .gradePercent = settings.gradePercent.value,
+            .gradePercent = settings.RequestedGrade(),
             .falloffTiles = static_cast<float>(settings.falloffTiles.value),
         };
     }
@@ -83,7 +83,7 @@ std::optional<ConstantGradeRequest> BuildConstantGradeRequest(
             .endTileX = dragState.currentX,
             .endTileZ = centerZ,
             .widthTiles = static_cast<float>(effectiveWidthTiles),
-            .gradePercent = settings.gradePercent.value,
+            .gradePercent = settings.RequestedGrade(),
             .falloffTiles = static_cast<float>(settings.falloffTiles.value),
         };
     }
@@ -96,7 +96,7 @@ std::optional<ConstantGradeRequest> BuildConstantGradeRequest(
         .endTileX = centerX,
         .endTileZ = dragState.currentZ,
         .widthTiles = static_cast<float>(effectiveWidthTiles),
-        .gradePercent = settings.gradePercent.value,
+        .gradePercent = settings.RequestedGrade(),
         .falloffTiles = static_cast<float>(settings.falloffTiles.value),
     };
 }

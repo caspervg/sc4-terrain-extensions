@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 
 #include "tools/ToolParameter.hpp"
@@ -33,11 +34,15 @@ struct ConstantGradeSettings {
     };
 
     ConstantGradeShapeMode shape{ConstantGradeShapeMode::Rectangle};
+    bool joinTerrain{false}; // End at the terrain height of the end tile instead of at a fixed grade
 
     ToolParameterSet parameters;
 
     [[nodiscard]] bool IsLineMode() const noexcept { return shape == ConstantGradeShapeMode::Line; }
     void CycleShape(int32_t delta) noexcept;
+    [[nodiscard]] std::optional<float> RequestedGrade() const noexcept {
+        return joinTerrain ? std::nullopt : std::optional(gradePercent.value);
+    }
     [[nodiscard]] const char* ShapeLabel() const noexcept;
     [[nodiscard]] std::string LineWidthLabel() const;
     [[nodiscard]] std::string FalloffLabel() const;

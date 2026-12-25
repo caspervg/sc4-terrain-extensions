@@ -10,6 +10,7 @@
 #include "tools/ToolParameter.hpp"
 
 namespace {
+constexpr int32_t kTabKey = 0x09;
 constexpr int32_t kToggleShapeKey = 0x44; // D
 }
 
@@ -89,6 +90,12 @@ bool ConstantGradeHoveringState::OnKeyDown(
         return true;
     }
 
+    if (vk == kTabKey) {
+        settings_.joinTerrain = !settings_.joinTerrain;
+        UpdateHintText_(ctrl, mod);
+        return true;
+    }
+
     UpdateHintText_(ctrl, mod);
     return false;
 }
@@ -97,7 +104,8 @@ void ConstantGradeHoveringState::UpdateHintText_(
     StatefulDragViewInputControl& ctrl,
     const uint32_t modifiers) const {
     const std::string body = std::format(
-        "Drag to create constant grade path\nshape {}\n{}\nD: toggle rectangle/line{}",
+        "Drag to create constant grade path\n{} | shape {}\n{}\nTab: fixed grade/join terrain\nD: toggle rectangle/line{}",
+        settings_.joinTerrain ? "join the terrain at both ends" : "fixed grade",
         settings_.ShapeLabel(),
         settings_.parameters.BuildHintText(modifiers),
         settings_.IsLineMode() ? "\nHold Shift while dragging: snap to 45 deg" : "");

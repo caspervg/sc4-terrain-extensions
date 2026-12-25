@@ -11,10 +11,12 @@ constexpr std::array kShapeCycleOrder{
 }
 
 ConstantGradeSettings::ConstantGradeSettings() {
-    parameters.Add(gradePercent.Describe(
+    auto gradeDescriptor = gradePercent.Describe(
         "Grade", "%",
         {.alt = true, .shift = false, .ctrl = false}
-    ));
+    );
+    gradeDescriptor.IsAvailable = [this]() { return !joinTerrain; };
+    parameters.Add(std::move(gradeDescriptor));
 
     auto falloffDescriptor = falloffTiles.Describe(
         "Edge falloff", "",
