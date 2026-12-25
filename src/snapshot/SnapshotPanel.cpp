@@ -71,6 +71,10 @@ void SnapshotPanel::RenderCaptureSection_() {
 		ImGui::TextUnformatted("The list is full. Delete a snapshot to save more.");
 	}
 
+	ImGui::PushItemWidth(260);
+	ImGui::InputTextWithHint("##desc", "Description (optional)", descBuffer_, sizeof(descBuffer_));
+	ImGui::PopItemWidth();
+
 	bool autoCapture = mgr_.IsAutoCaptureEnabled();
 	if (ImGui::Checkbox("Auto-snapshot on tool use", &autoCapture)) {
 		mgr_.SetAutoCapture(autoCapture);
