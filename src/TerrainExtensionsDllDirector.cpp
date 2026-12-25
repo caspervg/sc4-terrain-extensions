@@ -495,6 +495,11 @@ void TerrainExtensionsDllDirector::ProcessCheat_(
     toolRegistry_.RegisterAllArguments(commands);
     args::HelpFlag help(parser, "help", "Show this help menu", {"help"});
 
+    if (tokens.size() == 1) {
+        ShowMessageBox_("Earthbender help", parser.Help());
+        return;
+    }
+
     try {
         parser.ParseCLI(static_cast<int>(argv.size()), argv.data());
         if (!toolRegistry_.ExecuteAnyTool(parser)) {

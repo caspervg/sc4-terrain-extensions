@@ -58,6 +58,15 @@ void ConstantGradeTool::Execute(const args::ArgumentParser& parser) {
 	bool autoHeight = static_cast<bool>(*mAutoHeight);
 	const float falloffTiles = static_cast<bool>(*mHardEdges) ? 0.0f : args::get(*mFalloffTiles);
 
+	RequireTileInCity(startTileX, startTileZ);
+	RequireTileInCity(endTileX, endTileZ);
+	if (startTileX == endTileX && startTileZ == endTileZ) {
+		throw args::ValidationError("The start and end tile must be different.");
+	}
+	if (*mGradePercent && *mEndHeight) {
+		throw args::ValidationError("Use --grade or --end, not both. Each one sets the end height.");
+	}
+
 	LOG_INFO("Creating constant grade path from tile ({},{}) to ({},{}), width: {:.1f} tiles, falloff: {:.1f} tiles",
 		startTileX, startTileZ, endTileX, endTileZ, widthTiles, falloffTiles);
 

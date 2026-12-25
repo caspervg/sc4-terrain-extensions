@@ -73,6 +73,15 @@ void BridgeApproachCommand::Execute(const args::ArgumentParser& parser) {
 	else if (side == "none") {
 		sideMode = BridgeApproachGeometry::ApproachSideMode::None;
 	}
+	else if (side != "both") {
+		throw args::ValidationError("Unknown --side '" + side + "'. Use both, start, end or none.");
+	}
+
+	RequireTileInCity(startX, startZ);
+	RequireTileInCity(endX, endZ);
+	if (startX == endX && startZ == endZ) {
+		throw args::ValidationError("The start and end tile must be different.");
+	}
 
 	LOG_INFO("BridgeApproachCommand: ({},{}) -> ({},{}) "
 	         "height={:.2f} grade={:.1f}% width={:.1f} side={} taper={}",

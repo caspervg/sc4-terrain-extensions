@@ -17,8 +17,7 @@ void FlattenTool::RegisterArguments(args::Group& commands) {
 
     mRectGroup = std::make_unique<args::Group>(
         *mCommand,
-        "Rectangle coordinates (optional, both or neither):",
-        args::Group::Validators::AllOrNone);
+        "Rectangle coordinates (optional, both or neither):");
     mTileX2 = std::make_unique<args::Positional<int>>(*mRectGroup, "x2", "End tile X");
     mTileZ2 = std::make_unique<args::Positional<int>>(*mRectGroup, "z2", "End tile Z");
 
@@ -53,6 +52,9 @@ bool FlattenTool::ShouldExecute(const args::ArgumentParser& parser) const {
 void FlattenTool::Execute(const args::ArgumentParser& parser) {
     const int tileX1 = args::get(*mTileX1);
     const int tileZ1 = args::get(*mTileZ1);
+    if (static_cast<bool>(*mTileX2) != static_cast<bool>(*mTileZ2)) {
+        throw args::ValidationError("Give both x2 and z2, or neither.");
+    }
     const bool isRectangleMode = *mTileX2 && *mTileZ2;
     const int tileX2 = isRectangleMode ? args::get(*mTileX2) : tileX1;
     const int tileZ2 = isRectangleMode ? args::get(*mTileZ2) : tileZ1;
@@ -62,6 +64,9 @@ void FlattenTool::Execute(const args::ArgumentParser& parser) {
     const std::string shape = args::get(*mShape);
     const int lineThickness = *mThickness ? args::get(*mThickness) : 1;
     const FlattenHeightMode resolvedMode = ResolveMode_(mode, hasHeight);
+    const FlattenShapeMode resolvedShape = ResolveShape_(shape);
+    RequireTileInCity(tileX1, tileZ1);
+    RequireTileInCity(tileX2, tileZ2);
 
     if (isRectangleMode) {
         LOG_INFO("Flattening rectangle from ({},{}) to ({},{})", tileX1, tileZ1, tileX2, tileZ2);
@@ -78,7 +83,7 @@ void FlattenTool::Execute(const args::ArgumentParser& parser) {
         .referenceTileX = tileX1,
         .referenceTileZ = tileZ1,
         .mode = resolvedMode,
-        .shape = ResolveShape_(shape),
+        .shape = resolvedShape,
         .explicitHeight = resolvedMode == FlattenHeightMode::Explicit ? heightValue : 250.0f,
         .deltaHeight = resolvedMode == FlattenHeightMode::Delta && hasHeight ? heightValue : 7.5f,
         .lineThickness = lineThickness
@@ -98,27 +103,31 @@ const char* FlattenTool::GetUsage() const {
 }
 
 FlattenHeightMode FlattenTool::ResolveMode_(const std::string& mode, const bool hasHeight) {
-    if (hasHeight && mode != "delta") {
-        return FlattenHeightMode::Explicit;
+    FlattenHeightMode resolved;
+    if (mode == "avg" || mode == "average") {
+        resolved = FlattenHeightMode::Average;
+    } else if (mode == "min") {
+        resolved = FlattenHeightMode::Minimum;
+    } else if (mode == "max") {
+        resolved = FlattenHeightMode::Maximum;
+    } else if (mode == "refavg" || mode == "reference" || mode == "referenceavg") {
+        resolved = FlattenHeightMode::ReferenceTileAverage;
+    } else if (mode == "delta") {
+        resolved = FlattenHeightMode::Delta;
+    } else {
+        throw args::ValidationError("Unknown --mode '" + mode + "'. Use avg, refavg, min, max or delta.");
     }
-    if (mode == "min") {
-        return FlattenHeightMode::Minimum;
-    }
-    if (mode == "max") {
-        return FlattenHeightMode::Maximum;
-    }
-    if (mode == "refavg" || mode == "reference" || mode == "referenceavg") {
-        return FlattenHeightMode::ReferenceTileAverage;
-    }
-    if (mode == "delta") {
-        return FlattenHeightMode::Delta;
-    }
-    return FlattenHeightMode::Average;
+
+    // A height without delta mode is the target itself.
+    return hasHeight && resolved != FlattenHeightMode::Delta ? FlattenHeightMode::Explicit : resolved;
 }
 
 FlattenShapeMode FlattenTool::ResolveShape_(const std::string& shape) {
     if (shape == "line" || shape == "linemask" || shape == "mask" || shape == "diag" || shape == "diagonal") {
         return FlattenShapeMode::LineMask;
     }
-    return FlattenShapeMode::Rectangle;
+    if (shape == "rect" || shape == "rectangle") {
+        return FlattenShapeMode::Rectangle;
+    }
+    throw args::ValidationError("Unknown --shape '" + shape + "'. Use rect or line.");
 }

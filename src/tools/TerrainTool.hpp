@@ -1,4 +1,6 @@
 #pragma once
+#include <format>
+
 #include "args.hxx"
 #include "cISTETerrain.h"
 
@@ -14,4 +16,13 @@ public:
 	virtual const char* GetName() const = 0;
 	virtual const char* GetDescription() const = 0;
 	virtual const char* GetUsage() const = 0;
+
+protected:
+	void RequireTileInCity(const int tileX, const int tileZ) const {
+		if (!IsValidTile(tileX, tileZ)) {
+			throw args::ValidationError(std::format(
+				"Tile ({}, {}) is outside the city. The city has {} x {} tiles, counted from 0.",
+				tileX, tileZ, terrain_->CellCountX(), terrain_->CellCountZ()));
+		}
+	}
 };
