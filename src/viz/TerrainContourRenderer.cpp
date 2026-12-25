@@ -190,6 +190,32 @@ void TerrainContourRenderer::Rebuild(cISTETerrain* terrain) {
                     TryAddLabelAnchor_(majorLabelText, wx0, wz0, wx1, wz1, y + kLabelHeightOffset, majorSegmentCounter);
                     ++majorSegmentCounter;
                 }
+            } else if (points.size() == 3) {
+                // The level goes exactly through a corner of the cell.
+                const auto isCorner = [](const ContourPoint& p) {
+                    return p.x == std::floor(p.x) && p.z == std::floor(p.z);
+                };
+                std::stable_partition(points.begin(), points.end(), isCorner);
+
+                const auto emitSegment = [&](const ContourPoint& from, const ContourPoint& to) {
+                    const float y = level + kHeightOffset;
+                    EmitLine({from.x * kTileSize, y, from.z * kTileSize, color},
+                             {to.x * kTileSize, y, to.z * kTileSize, color}, thickness, color, kLayerContours);
+                };
+
+                if (!isCorner(points[1])) {
+                    // One corner only touches the level. The line joins the other two points.
+                    emitSegment(points[1], points[2]);
+                } else {
+                    // Two corners are on the level, and a line leaves their edge.
+                    const auto dist2 = [&](const ContourPoint& p) {
+                        const float dx = p.x - points[2].x;
+                        const float dz = p.z - points[2].z;
+                        return dx * dx + dz * dz;
+                    };
+                    emitSegment(points[0], points[1]);
+                    emitSegment(dist2(points[0]) < dist2(points[1]) ? points[0] : points[1], points[2]);
+                }
             } else if (points.size() == 4) {
                 // Saddle cell case: pair by nearest-neighbor to avoid crossing segments.
                 const auto dist2 = [](const ContourPoint& a, const ContourPoint& b) {
