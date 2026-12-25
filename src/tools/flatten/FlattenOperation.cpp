@@ -71,11 +71,7 @@ std::optional<FlattenPreview> FlattenOperation::BuildPreview(const FlattenReques
     preview.deltaHeight = request.deltaHeight;
 
     for (auto& vertex : preview.vertices) {
-        vertex.predictedHeight = PredictVertexHeight_(
-            vertex.vertexX,
-            vertex.vertexZ,
-            vertex.currentHeight,
-            preview);
+        vertex.predictedHeight = PredictVertexHeight_(vertex.currentHeight, preview);
     }
 
     return preview;
@@ -278,6 +274,12 @@ FlattenPreview FlattenOperation::SamplePreview_(
         .isRectangle = false
     };
 
+    preview.minVertexX = vertexBounds.topLeftX;
+    preview.minVertexZ = vertexBounds.topLeftY;
+    preview.vertexSpanX = vertexBounds.bottomRightX - vertexBounds.topLeftX + 1;
+    const int vertexSpanZ = vertexBounds.bottomRightY - vertexBounds.topLeftY + 1;
+    preview.vertexIndex.assign(static_cast<size_t>(preview.vertexSpanX) * vertexSpanZ, -1);
+
     for (int vertexZ = vertexBounds.topLeftY; vertexZ <= vertexBounds.bottomRightY; ++vertexZ) {
         for (int vertexX = vertexBounds.topLeftX; vertexX <= vertexBounds.bottomRightX; ++vertexX) {
             if (!selectedVertices.cellMap.GetValue(
@@ -292,6 +294,8 @@ FlattenPreview FlattenOperation::SamplePreview_(
             totalHeight += height;
             ++count;
 
+            preview.vertexIndex[static_cast<size_t>(vertexZ - preview.minVertexZ) * preview.vertexSpanX
+                + (vertexX - preview.minVertexX)] = static_cast<int32_t>(preview.vertices.size());
             preview.vertices.push_back(FlattenPreview::VertexDelta{
                 .vertexX = vertexX,
                 .vertexZ = vertexZ,
@@ -312,12 +316,19 @@ FlattenPreview FlattenOperation::SamplePreview_(
 }
 
 const FlattenPreview::VertexDelta* FlattenPreview::FindVertex(const int vertexX, const int vertexZ) const noexcept {
-    for (const auto& vertex : vertices) {
-        if (vertex.vertexX == vertexX && vertex.vertexZ == vertexZ) {
-            return &vertex;
-        }
+    if (vertexSpanX <= 0) {
+        return nullptr;
     }
-    return nullptr;
+
+    const int offsetX = vertexX - minVertexX;
+    const int offsetZ = vertexZ - minVertexZ;
+    const int spanZ = static_cast<int>(vertexIndex.size()) / vertexSpanX;
+    if (offsetX < 0 || offsetX >= vertexSpanX || offsetZ < 0 || offsetZ >= spanZ) {
+        return nullptr;
+    }
+
+    const int32_t index = vertexIndex[static_cast<size_t>(offsetZ) * vertexSpanX + offsetX];
+    return index < 0 ? nullptr : &vertices[static_cast<size_t>(index)];
 }
 
 bool FlattenPreview::IsSelectedTile(const int tileX, const int tileZ) const noexcept {
@@ -339,14 +350,8 @@ bool FlattenPreview::IsSelectedTile(const int tileX, const int tileZ) const noex
 }
 
 float FlattenOperation::PredictVertexHeight_(
-    const int vertexX,
-    const int vertexZ,
     const float currentHeight,
-    const FlattenPreview& preview) const noexcept {
-    if (!preview.FindVertex(vertexX, vertexZ)) {
-        return currentHeight;
-    }
-
+    const FlattenPreview& preview) noexcept {
     if (preview.mode == FlattenHeightMode::Delta) {
         return currentHeight + preview.deltaHeight;
     }

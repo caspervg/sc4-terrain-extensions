@@ -66,6 +66,11 @@ struct FlattenPreview {
     std::optional<SC4CellRegion<int32_t>> selectedTiles{};
     std::vector<VertexDelta> vertices{};
 
+    int minVertexX{};
+    int minVertexZ{};
+    int vertexSpanX{};
+    std::vector<int32_t> vertexIndex{};
+
     [[nodiscard]] int CenterTileX() const noexcept { return minTileX + (maxTileX - minTileX) / 2; }
     [[nodiscard]] int CenterTileZ() const noexcept { return minTileZ + (maxTileZ - minTileZ) / 2; }
     [[nodiscard]] const VertexDelta* FindVertex(int vertexX, int vertexZ) const noexcept;
@@ -94,5 +99,5 @@ private:
     [[nodiscard]] FlattenPreview SamplePreview_(
         const SC4CellRegion<int32_t>& selectedTiles,
         const SC4CellRegion<int32_t>& selectedVertices) const;
-    [[nodiscard]] float PredictVertexHeight_(int vertexX, int vertexZ, float currentHeight, const FlattenPreview& preview) const noexcept;
+    [[nodiscard]] static float PredictVertexHeight_(float currentHeight, const FlattenPreview& preview) noexcept;
 };
