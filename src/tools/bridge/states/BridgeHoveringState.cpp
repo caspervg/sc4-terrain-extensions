@@ -4,8 +4,13 @@
 
 #include "cRZBaseString.h"
 #include "controls/StatefulDragViewInputControl.hpp"
+#include "tools/bridge/BridgeApproachGeometry.hpp"
 #include "tools/bridge/BridgeToolSettings.hpp"
 #include "viz/BridgeApproachRenderer.hpp"
+
+namespace {
+constexpr int32_t kPickHeightKey = 0x48; // H
+}
 
 BridgeHoveringState::BridgeHoveringState(
 	BridgeToolSettings& settings,
@@ -63,12 +68,22 @@ bool BridgeHoveringState::OnKeyDown(StatefulDragViewInputControl& ctrl, int32_t 
 		return true;
 	}
 
+	if (vk == kPickHeightKey && dragState_.hoverX >= 0) {
+		settings_.height.value = BridgeApproachGeometry::SampleTileAverageHeight(
+			ctrl.GetTerrain(), dragState_.hoverX, dragState_.hoverZ);
+		settings_.height.Validate();
+		UpdateHintText_(ctrl, mod);
+		return true;
+	}
+
 	UpdateHintText_(ctrl, mod);
 	return false;
 }
 
 void BridgeHoveringState::UpdateHintText_(StatefulDragViewInputControl& ctrl, uint32_t modifiers) const {
-	const std::string hint = settings_.parameters.BuildHintText(modifiers);
+	const std::string hint = "Drag to set bridge span and width\n"
+		+ settings_.parameters.BuildHintText(modifiers)
+		+ "\nH: take height from this tile";
 	const cRZBaseString body(hint.c_str());
 	const cRZBaseString title("Bridge Builder");
 	ctrl.SetCursorText(StatefulDragViewInputControl::kPrimaryCursorSlot, title, body);
@@ -83,8 +98,12 @@ void BridgeHoveringState::UpdateHoverSelection_(
 	if (!ctrl.ScreenToTile(x, z, tileX, tileZ)) {
 		ctrl.ClearSelections();
 		renderer_.ClearHoverTile();
+		dragState_.hoverX = -1;
+		dragState_.hoverZ = -1;
 		return;
 	}
+	dragState_.hoverX = tileX;
+	dragState_.hoverZ = tileZ;
 
 	(void)ctrl.MarkSelected(
 		tileX,
