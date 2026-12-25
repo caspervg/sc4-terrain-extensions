@@ -91,13 +91,13 @@ void TerrainContourRenderer::Rebuild(cISTETerrain* terrain) {
 
     if (!(maxHeight > minHeight + config_.intervalMeters * 0.25f)) return;
 
-    const float startLevel = std::floor(minHeight / config_.intervalMeters) * config_.intervalMeters;
-    const float endLevel = std::ceil(maxHeight / config_.intervalMeters) * config_.intervalMeters;
+    const int startIndex = static_cast<int>(std::floor(minHeight / config_.intervalMeters));
+    const int endIndex = static_cast<int>(std::ceil(maxHeight / config_.intervalMeters));
     const uint32_t cellsX = verticesX - 1;
     const uint32_t cellsZ = verticesZ - 1;
 
-    int contourIndex = 0;
-    for (float level = startLevel; level <= endLevel + kEdgeEpsilon; level += config_.intervalMeters, ++contourIndex) {
+    for (int contourIndex = startIndex; contourIndex <= endIndex; ++contourIndex) {
+        const float level = static_cast<float>(contourIndex) * config_.intervalMeters;
         const bool major = IsMajorLevel_(level, contourIndex, config_);
         const float thickness = major ? config_.majorThickness : config_.minorThickness;
         const std::string majorLabelText = major ? FormatLevelLabel_(level) : std::string{};
