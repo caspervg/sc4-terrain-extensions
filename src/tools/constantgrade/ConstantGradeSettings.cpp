@@ -25,7 +25,7 @@ ConstantGradeSettings::ConstantGradeSettings() {
 
     auto widthDescriptor = lineWidthTiles.Describe(
         "Line width", "",
-        {.alt = false, .shift = true, .ctrl = false}
+        {.alt = true, .shift = false, .ctrl = true} // Shift snaps the line
     );
     widthDescriptor.GetDisplayValue = [this]() { return LineWidthLabel(); };
     widthDescriptor.IsAvailable = [this]() { return IsLineMode(); };
