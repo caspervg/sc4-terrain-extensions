@@ -161,6 +161,9 @@ void SnapshotPanel::RenderSnapshotActions_(int index) {
 			mgr_.Remove(id);
 			confirmDeleteId_ = 0;
 			confirmRestoreId_ = 0;
+			if (isPreview) {
+				renderer_.ClearAll();
+			}
 		}
 		ImGui::SameLine();
 		if (ImGui::SmallButton("N##d")) {
