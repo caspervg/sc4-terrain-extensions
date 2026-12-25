@@ -3,6 +3,7 @@
 #include "TerrainExtensionsDllDirector.hpp"
 
 #include "Patcher.h"
+#include "SC4VersionDetection.h"
 #include "cISC4View3DWin.h"
 #include "utils/Logger.h"
 
@@ -54,12 +55,23 @@ bool TerrainCatalogHook::Install(TerrainExtensionsDllDirector& director)
         return true;
     }
 
+    const uint16_t gameVersion = SC4VersionDetection::GetInstance().GetGameVersion();
+    if (gameVersion != 641) {
+        LOG_ERROR("The terrain menu buttons are off: they need SimCity 4 version 1.1.641, this is version {}. "
+                  "Install the 641 update.", gameVersion);
+        return false;
+    }
+
     sDirector = &director;
-    sOriginalInvokeCatalogItemCommand = reinterpret_cast<InvokeCatalogItemCommand_t>(
-        Patcher::InstallJumpHook(
-            kInvokeCatalogItemCommandAddress,
-            reinterpret_cast<uintptr_t>(&Hook_InvokeCatalogItemCommand),
-            kInvokeCatalogItemCommandStolenBytes));
+    try {
+        sOriginalInvokeCatalogItemCommand = reinterpret_cast<InvokeCatalogItemCommand_t>(
+            Patcher::InstallJumpHook(
+                kInvokeCatalogItemCommandAddress,
+                reinterpret_cast<uintptr_t>(&Hook_InvokeCatalogItemCommand),
+                kInvokeCatalogItemCommandStolenBytes));
+    } catch (const std::exception& e) {
+        LOG_ERROR("The terrain menu buttons are off: {}", e.what());
+    }
 
     const bool installed = sOriginalInvokeCatalogItemCommand != nullptr;
     if (installed) {
