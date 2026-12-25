@@ -13,7 +13,10 @@ class SnapshotManager {
 public:
     static constexpr size_t kMaxSnapshots = 10;
 
+    // A snapshot that stays until the player deletes it. Fails when the list is full of such snapshots.
     bool Capture(cISTETerrain* terrain, const std::string& name, const std::string& desc = "");
+    // A snapshot that a later one may replace.
+    bool CaptureAuto(cISTETerrain* terrain, const std::string& name, const std::string& desc = "");
     void RestoreFull(uint32_t snapshotId, cISTETerrain* terrain);
     void RestoreRegion(uint32_t snapshotId, cISTETerrain* terrain, int minX, int minZ, int maxX, int maxZ);
     void Remove(uint32_t snapshotId);
@@ -23,6 +26,7 @@ public:
     [[nodiscard]] const TerrainSnapshot* GetById(uint32_t id) const;
     [[nodiscard]] size_t Count() const { return snapshots_.size(); }
     [[nodiscard]] bool IsFull() const { return snapshots_.size() >= kMaxSnapshots; }
+    [[nodiscard]] bool HasRoom() const { return !IsFull() || FindReplaceable_() != snapshots_.end(); }
     [[nodiscard]] bool TerrainDiffersFromLatest(cISTETerrain* terrain) const;
 
     void SetPreviewId(uint32_t snapshotId) { previewId_ = snapshotId; }
@@ -35,6 +39,9 @@ public:
     [[nodiscard]] bool IsTerrainAutoCaptureEnabled() const { return terrainAutoCapture_; }
 
 private:
+    bool Capture_(cISTETerrain* terrain, const std::string& name, const std::string& desc, bool automatic);
+    [[nodiscard]] std::vector<TerrainSnapshot>::const_iterator FindReplaceable_() const;
+
     std::vector<TerrainSnapshot> snapshots_;
     uint32_t nextId_ = 1;
     uint32_t previewId_ = 0; // 0 = no preview

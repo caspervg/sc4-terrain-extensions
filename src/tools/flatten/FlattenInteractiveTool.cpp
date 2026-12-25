@@ -112,7 +112,7 @@ void FlattenInteractiveTool::Activate(
     if (snapshots) {
         control_->SetBeforeExecuteCallback([snapshots, terrain]() {
             if (!snapshots->IsAutoCaptureEnabled()) return;
-            snapshots->Capture(terrain, "Before flatten",
+            snapshots->CaptureAuto(terrain, "Before flatten",
                 "Auto-captured before flatten operation");
         });
     }

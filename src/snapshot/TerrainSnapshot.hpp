@@ -6,6 +6,7 @@
 
 struct TerrainSnapshot {
     uint32_t id{0}; // Stable, unique per capture; 0 = invalid
+    bool automatic{false}; // Taken by a tool, so a new snapshot may replace it when the list is full
     std::string name;
     std::string description;
     std::chrono::system_clock::time_point timestamp;

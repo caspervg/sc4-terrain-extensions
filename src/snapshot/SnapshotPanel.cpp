@@ -48,7 +48,7 @@ void SnapshotPanel::RenderCaptureSection_() {
 	ImGui::PopItemWidth();
 	ImGui::SameLine();
 
-	const bool canCapture = terrain_ && nameBuffer_[0] != '\0';
+	const bool canCapture = terrain_ && nameBuffer_[0] != '\0' && mgr_.HasRoom();
 	if (!canCapture) ImGui::BeginDisabled();
 	if (ImGui::Button("Save")) {
 		if (mgr_.Capture(terrain_, nameBuffer_, descBuffer_)) {
@@ -60,6 +60,9 @@ void SnapshotPanel::RenderCaptureSection_() {
 
 	ImGui::SameLine();
 	ImGui::TextDisabled("%zu/%zu", mgr_.Count(), SnapshotManager::kMaxSnapshots);
+	if (!mgr_.HasRoom()) {
+		ImGui::TextUnformatted("The list is full. Delete a snapshot to save more.");
+	}
 
 	bool autoCapture = mgr_.IsAutoCaptureEnabled();
 	if (ImGui::Checkbox("Auto-snapshot on tool use", &autoCapture)) {

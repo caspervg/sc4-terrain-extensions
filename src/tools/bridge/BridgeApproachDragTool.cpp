@@ -115,7 +115,7 @@ void BridgeApproachDragTool::Activate(
 	if (snapshots) {
 		control_->SetBeforeExecuteCallback([snapshots, terrain]() {
 			if (!snapshots->IsAutoCaptureEnabled()) return;
-			snapshots->Capture(terrain, "Before bridge",
+			snapshots->CaptureAuto(terrain, "Before bridge",
 				"Auto-captured before bridge approach operation");
 		});
 	}

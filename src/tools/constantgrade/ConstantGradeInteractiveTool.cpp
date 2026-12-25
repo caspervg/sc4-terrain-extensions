@@ -108,7 +108,7 @@ void ConstantGradeInteractiveTool::Activate(
     if (snapshots) {
         control_->SetBeforeExecuteCallback([snapshots, terrain]() {
             if (!snapshots->IsAutoCaptureEnabled()) return;
-            snapshots->Capture(terrain, "Before grade",
+            snapshots->CaptureAuto(terrain, "Before grade",
                 "Auto-captured before constant grade operation");
         });
     }

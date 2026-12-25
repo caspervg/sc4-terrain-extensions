@@ -623,7 +623,7 @@ void TerrainExtensionsDllDirector::CaptureTerrainSnapshotIfPending_()
 
     const std::string name =
         "Terrain change " + std::to_string(terrainAutoSnapshotSequence_);
-    snapshotManager_.Capture(
+    snapshotManager_.CaptureAuto(
         terrain,
         name,
         "Captured after terrain redisplay message 0x870BC918");

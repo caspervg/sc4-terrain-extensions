@@ -32,11 +32,31 @@ SC4Rect<int32_t> CellRectForChangedVertices(
 }
 
 bool SnapshotManager::Capture(cISTETerrain* terrain, const std::string& name, const std::string& desc) {
+	return Capture_(terrain, name, desc, false);
+}
+
+bool SnapshotManager::CaptureAuto(cISTETerrain* terrain, const std::string& name, const std::string& desc) {
+	return Capture_(terrain, name, desc, true);
+}
+
+// The oldest automatic snapshot, but not the one that is previewed.
+std::vector<TerrainSnapshot>::const_iterator SnapshotManager::FindReplaceable_() const {
+	return std::ranges::find_if(snapshots_, [this](const TerrainSnapshot& snap) {
+		return snap.automatic && snap.id != previewId_;
+	});
+}
+
+bool SnapshotManager::Capture_(cISTETerrain* terrain, const std::string& name, const std::string& desc, bool automatic) {
 	if (!terrain) return false;
 
 	if (IsFull()) {
-		LOG_DEBUG("SnapshotManager: buffer full, evicting oldest snapshot ('{}')", snapshots_[0].name);
-		Remove(snapshots_[0].id);
+		const auto oldest = FindReplaceable_();
+		if (oldest == snapshots_.end()) {
+			LOG_WARN("Snapshot '{}' was not saved because the list is full. Delete a snapshot in the panel.", name);
+			return false;
+		}
+		LOG_DEBUG("SnapshotManager: list full, replacing the oldest automatic snapshot ('{}')", oldest->name);
+		Remove(oldest->id);
 	}
 
 	const uint32_t cx = terrain->CellCountX() + 1;
@@ -44,6 +64,7 @@ bool SnapshotManager::Capture(cISTETerrain* terrain, const std::string& name, co
 
 	TerrainSnapshot snap;
 	snap.id = nextId_++;
+	snap.automatic = automatic;
 	snap.name = name;
 	snap.description = desc;
 	snap.timestamp = std::chrono::system_clock::now();
