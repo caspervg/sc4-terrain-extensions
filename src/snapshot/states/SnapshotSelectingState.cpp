@@ -70,7 +70,7 @@ bool SnapshotSelectingState::OnMouseDownR(StatefulDragViewInputControl& ctrl, in
 
 bool SnapshotSelectingState::OnKeyDown(StatefulDragViewInputControl& ctrl, int32_t vk, uint32_t mod) {
 	if (vk == 0x1B) { // VK_ESCAPE
-		ctrl.Close();
+		ctrl.TransitionTo(ControlStateId::Hovering);
 		return true;
 	}
 	return false;
@@ -89,7 +89,7 @@ void SnapshotSelectingState::UpdateSelection_(StatefulDragViewInputControl& ctrl
 	const int height = maxZ - minZ + 1;
 
 	const std::string body = std::format(
-		"Selection: {}x{} tiles\nRelease to restore | Right-click to cancel",
+		"Selection: {}x{} tiles\nRelease to restore | Right-click/Esc: cancel",
 		width, height);
 
 	ctrl.SetCursorText(StatefulDragViewInputControl::kPrimaryCursorSlot,

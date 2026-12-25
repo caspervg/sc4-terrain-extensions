@@ -109,7 +109,7 @@ bool ConstantGradeSelectingState::OnKeyDown(
     const int32_t vk,
     const uint32_t mod) {
     if (vk == 0x1B) {
-        ctrl.Close();
+        ctrl.TransitionTo(ControlStateId::Hovering);
         return true;
     }
 
@@ -166,7 +166,7 @@ bool ConstantGradeSelectingState::RebuildPreview_(
     renderer_.ShowHoverTile(ctrl.GetTerrain(), dragState_.currentX, dragState_.currentZ);
 
     const std::string body = std::format(
-        "Release to apply\n{}length {} tiles | width {} tiles | start {:.1f}m | end {:.1f}m\n"
+        "Release to apply | Right-click/Esc: cancel\n{}length {} tiles | width {} tiles | start {:.1f}m | end {:.1f}m\n"
         "dir {}{}\n{}\nD: toggle rectangle/line{}",
         ChangesCityEdge(ctrl.GetTerrain(), preview->vertices) ? std::format("{}\n", kCityEdgeWarning) : "",
         preview->pathLengthTiles,

@@ -29,7 +29,7 @@ void BridgeSelectingState::OnEnter(StatefulDragViewInputControl& ctrl) {
 	settings_.widthTiles.value = settings_.widthTiles.minValue;
 
 	const std::string body = std::format(
-		"Drag to set bridge span and width | Right-click to cancel\n{}",
+		"Drag to set bridge span and width | Right-click/Esc: cancel\n{}",
 		settings_.parameters.BuildHintText(0));
 	const cRZBaseString title("Bridge builder");
 	ctrl.SetCursorText(StatefulDragViewInputControl::kPrimaryCursorSlot, title, body.c_str());
@@ -112,10 +112,10 @@ void BridgeSelectingState::RebuildPreview_(StatefulDragViewInputControl& ctrl, c
 	renderer_.ShowHoverTile(ctrl.GetTerrain(), dragState_.currentX, dragState_.currentZ);
 
 	const std::string statusText = isValid
-		? std::string("Release to place | Right-click to cancel")
+		? std::string("Release to place | Right-click/Esc: cancel")
 		: (widthTooWide
-			? std::format("Too wide - max {} tiles | Right-click to cancel", settings_.widthTiles.maxValue)
-			: std::string("Too short - drag further | Right-click to cancel"));
+			? std::format("Too wide - max {} tiles | Right-click/Esc: cancel", settings_.widthTiles.maxValue)
+			: std::string("Too short - drag further | Right-click/Esc: cancel"));
 	const std::string body = std::format("{}\n{}{}", statusText, warning, settings_.parameters.BuildHintText(modifiers));
 
 	ctrl.SetCursorText(StatefulDragViewInputControl::kPrimaryCursorSlot, "Bridge Builder", body);
@@ -181,7 +181,7 @@ bool BridgeSelectingState::OnMouseWheel(StatefulDragViewInputControl& ctrl, int3
 
 bool BridgeSelectingState::OnKeyDown(StatefulDragViewInputControl& ctrl, int32_t vk, uint32_t mod) {
 	if (vk == 0x1B) { // VK_ESCAPE
-		ctrl.Close();
+		ctrl.TransitionTo(ControlStateId::Hovering);
 		return true;
 	}
 

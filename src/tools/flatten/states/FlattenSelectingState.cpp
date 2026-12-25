@@ -122,7 +122,7 @@ bool FlattenSelectingState::OnMouseWheel(
 
 bool FlattenSelectingState::OnKeyDown(StatefulDragViewInputControl& ctrl, int32_t vk, uint32_t mod) {
     if (vk == 0x1B) {
-        ctrl.Close();
+        ctrl.TransitionTo(ControlStateId::Hovering);
         return true;
     }
 
@@ -184,7 +184,7 @@ void FlattenSelectingState::UpdateCursor_(
     const FlattenPreview& preview,
     const uint32_t modifiers) const {
     std::ostringstream body;
-    body << "Release to apply\n";
+    body << "Release to apply | Right-click/Esc: cancel\n";
     if (ChangesCityEdge(ctrl.GetTerrain(), preview.vertices)) {
         body << kCityEdgeWarning << '\n';
     }
