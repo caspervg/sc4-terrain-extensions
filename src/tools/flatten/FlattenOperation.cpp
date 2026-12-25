@@ -55,7 +55,9 @@ std::optional<FlattenPreview> FlattenOperation::BuildPreview(const FlattenReques
         preview.targetHeight = preview.averageHeight;
         break;
     case FlattenHeightMode::ReferenceTileAverage:
-        preview.targetHeight = GetTileAverageHeight(referenceTileX, referenceTileZ);
+        preview.targetHeight = request.referenceHeight.has_value()
+            ? *request.referenceHeight
+            : GetTileAverageHeight(referenceTileX, referenceTileZ);
         break;
     case FlattenHeightMode::Minimum:
         preview.targetHeight = preview.minimumHeight;

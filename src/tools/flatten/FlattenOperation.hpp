@@ -27,6 +27,7 @@ struct FlattenRequest {
     int z2{};
     int referenceTileX{};
     int referenceTileZ{};
+    std::optional<float> referenceHeight{}; // Replaces the height of the reference tile
     FlattenHeightMode mode{FlattenHeightMode::Explicit};
     FlattenShapeMode shape{FlattenShapeMode::Rectangle};
     float explicitHeight{250.0f};

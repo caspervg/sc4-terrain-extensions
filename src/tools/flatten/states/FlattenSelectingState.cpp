@@ -49,7 +49,6 @@ FlattenSelectingState::FlattenSelectingState(
 }
 
 void FlattenSelectingState::OnEnter(StatefulDragViewInputControl& ctrl) {
-    dragState_.selectionCommitted = false;
     if (!ctrl.BeginCapture()) {
         LOG_WARN("FlattenSelectingState: failed to acquire mouse capture; aborting selection");
         ctrl.TransitionTo(ControlStateId::Hovering);
@@ -59,9 +58,6 @@ void FlattenSelectingState::OnEnter(StatefulDragViewInputControl& ctrl) {
 }
 
 void FlattenSelectingState::OnExit(StatefulDragViewInputControl& ctrl) {
-    if (!dragState_.selectionCommitted) {
-        dragState_.ClearPickedReferenceTile();
-    }
     ctrl.EndCapture();
     ctrl.ClearSelections();
     ctrl.ClearCursorText(StatefulDragViewInputControl::kPrimaryCursorSlot);
@@ -97,7 +93,6 @@ bool FlattenSelectingState::OnMouseUpL(StatefulDragViewInputControl& ctrl, int32
         return true;
     }
 
-    dragState_.selectionCommitted = true;
     ctrl.TransitionTo(ControlStateId::Executing);
     return true;
 }
@@ -127,7 +122,6 @@ bool FlattenSelectingState::OnKeyDown(StatefulDragViewInputControl& ctrl, int32_
     }
 
     if (vk == kPickHeightKey && CanPickReferenceTile(settings_)) {
-        dragState_.selectionCommitted = false;
         ctrl.TransitionTo(ControlStateId::ToolSpecific);
         return true;
     }
@@ -171,6 +165,9 @@ FlattenRequest FlattenSelectingState::BuildRequest_() const {
         .z2 = dragState_.currentZ,
         .referenceTileX = usePickedReferenceTile ? dragState_.pickedReferenceTileX : dragState_.startX,
         .referenceTileZ = usePickedReferenceTile ? dragState_.pickedReferenceTileZ : dragState_.startZ,
+        .referenceHeight = usePickedReferenceTile
+            ? std::optional(dragState_.pickedReferenceAverageHeight)
+            : std::nullopt,
         .mode = settings_.mode,
         .shape = settings_.shape,
         .explicitHeight = settings_.explicitHeight.value,

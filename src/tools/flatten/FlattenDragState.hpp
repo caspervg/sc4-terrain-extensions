@@ -9,7 +9,6 @@ struct FlattenDragState {
     int pickedReferenceTileZ{};
     float pickedReferenceAverageHeight{};
     bool hasPickedReferenceTile{};
-    bool selectionCommitted{};
 
     void ClearPickedReferenceTile() noexcept {
         pickedReferenceTileX = 0;

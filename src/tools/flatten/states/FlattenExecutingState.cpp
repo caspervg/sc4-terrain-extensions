@@ -24,8 +24,6 @@ void FlattenExecutingState::OnEnter(StatefulDragViewInputControl& ctrl) {
         LOG_WARN("FlattenExecutingState: flatten apply failed");
     }
 
-    dragState_.ClearPickedReferenceTile();
-    dragState_.selectionCommitted = false;
     ctrl.TransitionTo(ControlStateId::Hovering);
 }
 
@@ -38,6 +36,9 @@ FlattenRequest FlattenExecutingState::BuildRequest_() const {
         .z2 = dragState_.currentZ,
         .referenceTileX = usePickedReferenceTile ? dragState_.pickedReferenceTileX : dragState_.startX,
         .referenceTileZ = usePickedReferenceTile ? dragState_.pickedReferenceTileZ : dragState_.startZ,
+        .referenceHeight = usePickedReferenceTile
+            ? std::optional(dragState_.pickedReferenceAverageHeight)
+            : std::nullopt,
         .mode = settings_.mode,
         .shape = settings_.shape,
         .explicitHeight = settings_.explicitHeight.value,

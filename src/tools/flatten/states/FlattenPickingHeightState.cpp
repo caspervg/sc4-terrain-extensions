@@ -28,7 +28,6 @@ FlattenPickingHeightState::FlattenPickingHeightState(
 
 void FlattenPickingHeightState::OnEnter(StatefulDragViewInputControl& ctrl) {
     dragState_.ClearPickedReferenceTile();
-    dragState_.selectionCommitted = false;
     ctrl.ClearSelections();
     renderer_.ClearAll();
     UpdateHintText_(ctrl, false, 0, 0);
@@ -69,7 +68,6 @@ bool FlattenPickingHeightState::OnMouseDownL(
     dragState_.pickedReferenceTileZ = tileZ;
     dragState_.pickedReferenceAverageHeight = SampleTileAverageHeight(terrain, tileX, tileZ);
     dragState_.hasPickedReferenceTile = true;
-    dragState_.selectionCommitted = false;
 
     LOG_INFO(
         "FlattenInteractiveTool: picked reference tile ({}, {}) with average height {:.3f}m",
@@ -141,7 +139,7 @@ void FlattenPickingHeightState::UpdateHintText_(
         body << "\naverage height " << SampleTileAverageHeight(terrain, tileX, tileZ) << "m";
     }
 
-    body << "\nRight-click/Esc: cancel";
+    body << "\nRight-click/Esc: use the first tile of each drag";
 
     const cRZBaseString title("Leveler [pick reference avg]");
     const cRZBaseString text(body.str().c_str());
