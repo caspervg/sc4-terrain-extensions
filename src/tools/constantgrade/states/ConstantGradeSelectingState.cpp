@@ -151,6 +151,14 @@ bool ConstantGradeSelectingState::RebuildPreview_(
     if (!request.has_value()) {
         renderer_.ClearAll();
         ctrl.ClearSelections();
+        renderer_.ShowHoverTile(ctrl.GetTerrain(), dragState_.currentX, dragState_.currentZ);
+        const std::string body = std::format(
+            "Drag to set the path | Right-click/Esc: cancel\n{}",
+            settings_.parameters.BuildHintText(modifiers));
+        ctrl.SetCursorText(
+            StatefulDragViewInputControl::kPrimaryCursorSlot,
+            cRZBaseString("Constant grade"),
+            cRZBaseString(body.c_str()));
         return false;
     }
 
