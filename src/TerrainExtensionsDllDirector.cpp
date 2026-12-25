@@ -312,6 +312,8 @@ void TerrainExtensionsDllDirector::PostCityInit_(
     contourCommand_ = std::make_unique<ContourMapTool>(pTerrain, contourRenderer_);
     overlayDrawManager_.Register(&slopeRenderer_);
     slopeCommand_ = std::make_unique<SlopeMapTool>(pTerrain, slopeRenderer_);
+    if (contourOnAtNextCity_) contourRenderer_.SetEnabled(true, pTerrain);
+    if (slopeOnAtNextCity_) slopeRenderer_.SetEnabled(true, pTerrain);
 
     // Capture the pristine city-load state before any tools run
     snapshotManager_.Capture(pTerrain, "City load",
@@ -428,6 +430,7 @@ void TerrainExtensionsDllDirector::PreCityShutdown_(
     snapshotPanel_.reset();
     snapshotManager_.Clear();
     snapshotRenderer_.ClearAll();
+    contourOnAtNextCity_ = contourRenderer_.IsEnabled();
     contourRenderer_.SetEnabled(false, nullptr);
     terrainRefreshPending_ = false;
     terrainOverlayLastRefreshTick_ = 0;
@@ -436,6 +439,7 @@ void TerrainExtensionsDllDirector::PreCityShutdown_(
     terrainAutoSnapshotLastMessageTick_ = 0;
     terrainAutoSnapshotSequence_ = 0;
     contourCommand_.reset();
+    slopeOnAtNextCity_ = slopeRenderer_.IsEnabled();
     slopeRenderer_.SetEnabled(false, nullptr);
     slopeCommand_.reset();
     overlayDrawManager_.Unregister(&snapshotRenderer_);

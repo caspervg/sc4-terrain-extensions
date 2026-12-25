@@ -70,6 +70,8 @@ private:
     OverlayDrawManager  overlayDrawManager_;
     TerrainContourRenderer contourRenderer_;
     TerrainSlopeRenderer slopeRenderer_;
+    bool                contourOnAtNextCity_{false};
+    bool                slopeOnAtNextCity_{false};
 
     SnapshotManager        snapshotManager_;
     SnapshotPreviewRenderer snapshotRenderer_;
