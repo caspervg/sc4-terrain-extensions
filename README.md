@@ -8,31 +8,35 @@ A DLL Plugin for SimCity 4 that provides terrain extension tools. The plugin cre
 
 The plugin adds these buttons to the terrain menu:
 
-- **Flatten**: Flattens terrain areas to a specified height
-- **Constant Grade**: Creates paths with constant grade/slope between two points
-- **Bridge Approach**: Creates bridge approaches, the same tool as `bridgebuilder`
+- **Leveler**: Flattens terrain areas to a specified height
+- **Grader**: Creates paths with constant grade/slope between two points
+- **Bridge Builder**: Creates bridge approaches, the same tool as `bridgebuilder`
 
 ### Command-Line Terrain Tools
 
-Activated using the cheat code `earthbender` followed by tool commands:
+Activated using the cheat code `earthbender` followed by a command. Type `earthbender` alone for help.
 
-- **Constant Grade Tool**: Creates paths with constant grade/slope between two points
-- **Flatten Tool**: Flattens terrain areas to a specified height
-- **Bridge Approach Tool**: Creates bridge approaches with specified parameters
+- `constantgrade`: Creates paths with constant grade/slope between two points
+- `flatten`: Flattens terrain areas to a specified height
+- `bridgeapproach`: Creates bridge approaches with specified parameters
 
 ### Drag-Based Tools
 
-Activated using the cheat code `bridgebuilder` followed by tool name:
+The menu buttons start these tools. The cheat code `bridgebuilder` also starts the Bridge Builder.
+The text at the cursor shows the settings and their keys. Right-click or Esc cancels a drag, and Esc closes the tool.
 
-- **Bridge Approach Drag Tool**: Interactive bridge approach creation with real-time parameter adjustment using scroll wheel
-- Parameter adjustment with modifier keys (Shift/Ctrl/Alt) for different settings
-- Visual feedback during drag operations
+| Tool | Keys |
+|---|---|
+| Leveler | Tab: mode. H: pick the reference height. D: rectangle or diagonal. Alt+Scroll: value. Shift+Scroll: thickness. |
+| Grader | Tab: fixed grade or join the terrain. D: rectangle or line. Alt+Scroll: grade. Ctrl+Scroll: edge falloff. Alt+Ctrl+Scroll: line width. Hold Shift: snap to 45 degrees. |
+| Bridge Builder | H: take the height from a tile. Alt+Scroll: height in 5 m steps. Alt+Shift+Scroll: height in 1 m steps. Shift+Scroll: grade. Ctrl+Scroll: side. |
 
 ### Terrain Overlays and Snapshots
 
 - `contour`: Shows or hides a contour line overlay. Type `contour help` for the settings.
 - `slope`: Shows or hides a slope heatmap. Type `slope help` for the settings.
 - `terrainsnap`: Shows or hides the terrain snapshot panel. Use it to restore an earlier terrain state.
+  Snapshots are lost when you close the city.
 
 ## System Requirements
 

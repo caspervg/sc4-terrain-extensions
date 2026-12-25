@@ -15,6 +15,6 @@ Installation instructions:
 - The installer will ask for your SimCity 4 game root and Plugins folder, verify the SC4RenderServices dependency, and install the plugin files. If SC4RenderServices is missing or too old, the installer will stop and tell you where to download it.
 
 Usage instructions:
-- Use the terrain menu buttons for Flatten, Constant Grade, and Bridge Approach tools.
-- You can also use the earthbender, bridgebuilder, terrainsnap and contour cheat commands.
+- Use the terrain menu buttons for Leveler, Grader and Bridge Builder tools.
+- You can also use the earthbender, bridgebuilder, terrainsnap, contour and slope cheat commands.
 - If something looks off, check <My Documents>/SimCity 4/SC4TerrainExtensions.log.
