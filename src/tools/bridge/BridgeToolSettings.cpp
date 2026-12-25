@@ -11,6 +11,16 @@ BridgeToolSettings::BridgeToolSettings() {
 		"Height", "m",
 		{.alt = true, .shift = false, .ctrl = false}
 	));
+	parameters.Add(ParameterDescriptor{
+		.name = "Height, 1 m steps",
+		.unit = "m",
+		.scrollBinding = {.alt = true, .shift = true, .ctrl = false},
+		.GetAsFloat = [this]() { return height.value; },
+		.AdjustByDelta = [this](const int32_t delta) {
+			height.value += delta > 0 ? 1.0f : -1.0f;
+			height.Validate();
+		}
+	});
 	parameters.Add(grade.Describe(
 		"Grade", "%",
 		{.alt = false, .shift = true, .ctrl = false}
