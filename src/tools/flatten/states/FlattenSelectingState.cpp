@@ -185,6 +185,9 @@ void FlattenSelectingState::UpdateCursor_(
     const uint32_t modifiers) const {
     std::ostringstream body;
     body << "Release to apply\n";
+    if (ChangesCityEdge(ctrl.GetTerrain(), preview.vertices)) {
+        body << kCityEdgeWarning << '\n';
+    }
     if (UsePickedReferenceTile(settings_, dragState_)) {
         body << "picked reference | target " << preview.targetHeight << "m";
     } else if (settings_.mode == FlattenHeightMode::Delta) {

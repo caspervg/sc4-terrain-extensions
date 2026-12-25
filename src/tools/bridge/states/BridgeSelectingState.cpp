@@ -102,6 +102,9 @@ void BridgeSelectingState::RebuildPreview_(StatefulDragViewInputControl& ctrl, c
 			warning = std::format("Too steep: no room before the city edge, grade is {:.1f}%\n",
 			                      plan.steepestGradePercent);
 		}
+		if (isValid && ChangesCityEdge(ctrl.GetTerrain(), plan.vertices)) {
+			warning += std::format("{}\n", kCityEdgeWarning);
+		}
 	} else {
 		renderer_.ClearAll();
 	}

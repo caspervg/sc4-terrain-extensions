@@ -1,5 +1,7 @@
 #pragma once
+#include <algorithm>
 #include <cmath>
+#include <vector>
 
 #include "cISTETerrain.h"
 
@@ -19,6 +21,19 @@ public:
         return std::sqrt(dx * dx + dz * dz + dh * dh);
     }
 };
+
+// Heights on the city edge are shared with the neighbour city, which does not follow the change.
+template <typename VertexDelta>
+bool ChangesCityEdge(cISTETerrain* terrain, const std::vector<VertexDelta>& vertices) {
+    const int maxX = static_cast<int>(terrain->CellCountX());
+    const int maxZ = static_cast<int>(terrain->CellCountZ());
+    return std::ranges::any_of(vertices, [&](const VertexDelta& vertex) {
+        return (vertex.vertexX == 0 || vertex.vertexZ == 0 || vertex.vertexX == maxX || vertex.vertexZ == maxZ)
+            && std::abs(vertex.Delta()) > 0.05f;
+    });
+}
+
+inline constexpr const char* kCityEdgeWarning = "Changes the city edge: the neighbour city may not match";
 
 class TerrainOperator {
 public:
