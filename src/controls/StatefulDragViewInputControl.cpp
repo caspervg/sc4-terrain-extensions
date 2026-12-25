@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cmath>
 
 #include "cISTETerrainView.h"
 #include "utils/Logger.h"
@@ -86,6 +87,12 @@ bool StatefulDragViewInputControl::ScreenToTile(int32_t screenX, int32_t screenZ
 		screenX, screenZ, worldCoords, terrainQueryState);
 
 	if (!pickResult) return false;
+
+	// The game reports some misses as success with an empty or broken point.
+	if (!std::isfinite(worldCoords[0]) || !std::isfinite(worldCoords[1]) || !std::isfinite(worldCoords[2])
+		|| (worldCoords[0] == 0.0f && worldCoords[1] == 0.0f && worldCoords[2] == 0.0f)) {
+		return false;
+	}
 
 	const int32_t maxX = static_cast<int32_t>(terrain_->CellCountX()) - 1;
 	const int32_t maxZ = static_cast<int32_t>(terrain_->CellCountZ()) - 1;
