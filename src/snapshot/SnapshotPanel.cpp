@@ -81,7 +81,7 @@ void SnapshotPanel::RenderSnapshotList_() {
 	}
 
 	for (int i = 0; i < static_cast<int>(mgr_.Count()); ++i) {
-		ImGui::PushID(i);
+		ImGui::PushID(static_cast<int>(mgr_.Get(i)->id));
 		RenderSnapshotActions_(i);
 		ImGui::PopID();
 	}
@@ -91,7 +91,8 @@ void SnapshotPanel::RenderSnapshotActions_(int index) {
 	const auto* snap = mgr_.Get(index);
 	if (!snap) return;
 
-	const bool isPreview = (mgr_.GetPreviewIndex() == index);
+	const uint32_t id = snap->id;
+	const bool isPreview = (mgr_.GetPreviewId() == id);
 
 	// Row: name + time, then action buttons below
 	ImGui::TextUnformatted(snap->name.c_str());
@@ -105,38 +106,37 @@ void SnapshotPanel::RenderSnapshotActions_(int index) {
 	if (isPreview) {
 		ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.3f, 0.5f, 0.3f, 1.0f));
 		if (ImGui::SmallButton("Preview")) {
-			mgr_.SetPreviewIndex(-1);
+			mgr_.SetPreviewId(0);
 			renderer_.ClearAll();
 		}
 		ImGui::PopStyleColor();
 	} else {
 		if (ImGui::SmallButton("Preview")) {
-			UpdatePreview_(index);
+			UpdatePreview_(id);
 		}
 	}
 
 	ImGui::SameLine();
 
-	if (confirmRestoreIndex_ == index) {
+	if (confirmRestoreId_ == id) {
 		ImGui::SmallButton("Restore?");
 		ImGui::SameLine();
 		if (ImGui::SmallButton("Y")) {
-			const int idx = index;
-			DeferAction_([this, idx]() {
-				mgr_.RestoreFull(idx, terrain_);
-				if (mgr_.GetPreviewIndex() >= 0)
-					UpdatePreview_(mgr_.GetPreviewIndex());
+			DeferAction_([this, id]() {
+				mgr_.RestoreFull(id, terrain_);
+				if (mgr_.GetPreviewId() != 0)
+					UpdatePreview_(mgr_.GetPreviewId());
 			});
-			confirmRestoreIndex_ = -1;
+			confirmRestoreId_ = 0;
 		}
 		ImGui::SameLine();
 		if (ImGui::SmallButton("N")) {
-			confirmRestoreIndex_ = -1;
+			confirmRestoreId_ = 0;
 		}
 	} else {
 		if (ImGui::SmallButton("Restore")) {
-			confirmRestoreIndex_ = index;
-			confirmDeleteIndex_ = -1;
+			confirmRestoreId_ = id;
+			confirmDeleteId_ = 0;
 		}
 	}
 
@@ -144,36 +144,33 @@ void SnapshotPanel::RenderSnapshotActions_(int index) {
 
 	if (ImGui::SmallButton("Region")) {
 		if (onPartialRestore_) {
-			const int idx = index;
-			DeferAction_([this, idx]() {
-				onPartialRestore_(idx);
+			DeferAction_([this, id]() {
+				onPartialRestore_(id);
 			});
 		}
 	}
 
 	ImGui::SameLine();
 
-	if (confirmDeleteIndex_ == index) {
+	if (confirmDeleteId_ == id) {
 		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 0.4f, 0.4f, 1));
 		ImGui::SmallButton("X?");
 		ImGui::PopStyleColor();
 		ImGui::SameLine();
 		if (ImGui::SmallButton("Y##d")) {
-			mgr_.Remove(index);
-			confirmDeleteIndex_ = -1;
-			confirmRestoreIndex_ = -1;
-			if (mgr_.GetPreviewIndex() >= 0 && terrain_)
-				UpdatePreview_(mgr_.GetPreviewIndex());
+			mgr_.Remove(id);
+			confirmDeleteId_ = 0;
+			confirmRestoreId_ = 0;
 		}
 		ImGui::SameLine();
 		if (ImGui::SmallButton("N##d")) {
-			confirmDeleteIndex_ = -1;
+			confirmDeleteId_ = 0;
 		}
 	} else {
 		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.6f, 0.6f, 0.6f, 1));
 		if (ImGui::SmallButton("X")) {
-			confirmDeleteIndex_ = index;
-			confirmRestoreIndex_ = -1;
+			confirmDeleteId_ = id;
+			confirmRestoreId_ = 0;
 		}
 		ImGui::PopStyleColor();
 	}
@@ -182,9 +179,9 @@ void SnapshotPanel::RenderSnapshotActions_(int index) {
 		ImGui::Separator();
 }
 
-void SnapshotPanel::UpdatePreview_(int index) {
-	mgr_.SetPreviewIndex(index);
-	const auto* snap = mgr_.Get(index);
+void SnapshotPanel::UpdatePreview_(uint32_t snapshotId) {
+	mgr_.SetPreviewId(snapshotId);
+	const auto* snap = mgr_.GetById(snapshotId);
 	if (snap && terrain_) {
 		renderer_.Rebuild(*snap, terrain_);
 	}

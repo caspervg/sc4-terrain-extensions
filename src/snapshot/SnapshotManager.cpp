@@ -36,7 +36,7 @@ bool SnapshotManager::Capture(cISTETerrain* terrain, const std::string& name, co
 
 	if (IsFull()) {
 		LOG_DEBUG("SnapshotManager: buffer full, evicting oldest snapshot ('{}')", snapshots_[0].name);
-		Remove(0);
+		Remove(snapshots_[0].id);
 	}
 
 	const uint32_t cx = terrain->CellCountX() + 1;
@@ -63,8 +63,8 @@ bool SnapshotManager::Capture(cISTETerrain* terrain, const std::string& name, co
 	return true;
 }
 
-void SnapshotManager::RestoreFull(int index, cISTETerrain* terrain) {
-	const auto* snap = Get(index);
+void SnapshotManager::RestoreFull(uint32_t snapshotId, cISTETerrain* terrain) {
+	const auto* snap = GetById(snapshotId);
 	if (!snap || !terrain) return;
 
 	bool changed = false;
@@ -169,17 +169,15 @@ void SnapshotManager::RestoreRegion(uint32_t snapshotId, cISTETerrain* terrain,
 		rect.topLeftX, rect.topLeftY, rect.bottomRightX, rect.bottomRightY);
 }
 
-void SnapshotManager::Remove(int index) {
-	if (index < 0 || static_cast<size_t>(index) >= snapshots_.size()) return;
+void SnapshotManager::Remove(uint32_t snapshotId) {
+	const auto it = std::ranges::find(snapshots_, snapshotId, &TerrainSnapshot::id);
+	if (it == snapshots_.end()) return;
 
-	const std::string name = snapshots_[index].name;
-	snapshots_.erase(snapshots_.begin() + index);
+	const std::string name = it->name;
+	snapshots_.erase(it);
 
-	// Adjust preview index
-	if (previewIndex_ == index) {
-		previewIndex_ = -1;
-	} else if (previewIndex_ > index) {
-		--previewIndex_;
+	if (previewId_ == snapshotId) {
+		previewId_ = 0;
 	}
 
 	LOG_INFO("SnapshotManager: removed '{}'", name);
@@ -187,7 +185,7 @@ void SnapshotManager::Remove(int index) {
 
 void SnapshotManager::Clear() {
 	snapshots_.clear();
-	previewIndex_ = -1;
+	previewId_ = 0;
 }
 
 const TerrainSnapshot* SnapshotManager::Get(int index) const {
@@ -201,14 +199,6 @@ const TerrainSnapshot* SnapshotManager::GetById(uint32_t id) const {
 		if (snap.id == id) return &snap;
 	}
 	return nullptr;
-}
-
-int SnapshotManager::IndexOfId(uint32_t id) const {
-	if (id == 0) return -1;
-	for (size_t i = 0; i < snapshots_.size(); ++i) {
-		if (snapshots_[i].id == id) return static_cast<int>(i);
-	}
-	return -1;
 }
 
 bool SnapshotManager::TerrainDiffersFromLatest(cISTETerrain* terrain) const {

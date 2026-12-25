@@ -56,11 +56,6 @@ SnapshotDragTool::~SnapshotDragTool() {
 	Deactivate();
 }
 
-void SnapshotDragTool::SetRestoreIndex(int index) {
-	const auto* snap = mgr_.Get(index);
-	dragState_.restoreId = snap ? snap->id : 0;
-}
-
 void SnapshotDragTool::Activate(
 	cISC4City* city,
 	cISC4View3DWin* view3d,
@@ -113,7 +108,7 @@ void SnapshotDragTool::ActivateDirect(
 	// activating since SC4 may call Deactivate during SetCurrentViewInputControl.
 	control_->SetOwnerDeactivateCallback([this]() {
 		LOG_DEBUG("SnapshotDragTool: owner deactivate callback fired");
-		mgr_.SetPreviewIndex(-1);
+		mgr_.SetPreviewId(0);
 		renderer_.ClearAll();
 	});
 	control_->SetCloseCallback([this]() {

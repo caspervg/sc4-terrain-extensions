@@ -321,10 +321,10 @@ void TerrainExtensionsDllDirector::PostCityInit_(
 
         snapshotPanel_ = std::make_unique<SnapshotPanel>(
             snapshotManager_, pTerrain, snapshotRenderer_,
-            [this](int snapshotIndex) {
+            [this](uint32_t snapshotId) {
                 // Partial restore callback: activate drag tool
                 if (!snapshotDragTool_ || !city_ || !view3d_ || !winMgr_) return;
-                snapshotDragTool_->SetRestoreIndex(snapshotIndex);
+                snapshotDragTool_->SetRestoreId(snapshotId);
                 dragToolManager_.ActivateTool(
                     snapshotDragTool_->GetCheatId(), city_, view3d_, winMgr_, overlayDrawManager_, &snapshotManager_);
             });

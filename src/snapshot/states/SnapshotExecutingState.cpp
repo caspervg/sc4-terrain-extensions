@@ -38,7 +38,7 @@ void SnapshotExecutingState::OnEnter(StatefulDragViewInputControl& ctrl) {
 		minVX, minVZ, maxVX, maxVZ);
 
 	// Clean up: disable preview and deactivate
-	mgr_.SetPreviewIndex(-1);
+	mgr_.SetPreviewId(0);
 	renderer_.ClearAll();
 
 	ctrl.ClearSelections();

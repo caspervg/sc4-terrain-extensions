@@ -22,7 +22,7 @@ public:
 
     StatefulDragViewInputControl* GetInputControl() override;
 
-    void SetRestoreIndex(int index);
+    void SetRestoreId(uint32_t snapshotId) { dragState_.restoreId = snapshotId; }
 
     // Activate without going through cheat system (called from panel)
     void ActivateDirect(cISC4City* city, cISC4View3DWin* view3d, cIGZWinMgr* winMgr,

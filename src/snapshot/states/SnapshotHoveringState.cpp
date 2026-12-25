@@ -23,7 +23,7 @@ void SnapshotHoveringState::OnEnter(StatefulDragViewInputControl& ctrl) {
 	// Auto-enable wireframe preview for the target snapshot
 	const auto* snap = mgr_.GetById(dragState_.restoreId);
 	if (snap) {
-		mgr_.SetPreviewIndex(mgr_.IndexOfId(dragState_.restoreId));
+		mgr_.SetPreviewId(snap->id);
 		renderer_.Rebuild(*snap, ctrl.GetTerrain());
 	}
 
