@@ -16,12 +16,6 @@ bool CanPickReferenceTile(const FlattenSettings& settings) noexcept {
     return settings.mode == FlattenHeightMode::ReferenceTileAverage;
 }
 
-bool IsAltOnly(const uint32_t modifiers) noexcept {
-    return (modifiers & ModifierCombo::kAlt) != 0
-        && (modifiers & ModifierCombo::kShift) == 0
-        && (modifiers & ModifierCombo::kCtrl) == 0;
-}
-
 std::string BuildTitle(const FlattenSettings& settings) {
     std::ostringstream title;
     title << "Leveler [" << settings.ModeLabel();
@@ -172,12 +166,6 @@ bool FlattenHoveringState::HandleAdjustment_(
     StatefulDragViewInputControl& ctrl,
     const uint32_t modifiers,
     const int32_t delta) const {
-    if (IsAltOnly(modifiers)
-        && settings_.mode != FlattenHeightMode::Explicit
-        && settings_.mode != FlattenHeightMode::Delta) {
-        return false;
-    }
-
     const auto parameter = settings_.parameters.FindByModifiers(modifiers);
     if (!parameter.has_value()) {
         return false;

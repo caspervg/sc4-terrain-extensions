@@ -35,7 +35,8 @@ FlattenSettings::FlattenSettings() {
         .scrollBinding = {.alt = true, .shift = false, .ctrl = false},
         .GetAsFloat = []() { return 0.0f; },
         .GetDisplayValue = [this]() { return ValueLabel(); },
-        .AdjustByDelta = [this](const int32_t delta) { AdjustPrimaryValue(delta); }
+        .AdjustByDelta = [this](const int32_t delta) { AdjustPrimaryValue(delta); },
+        .IsAvailable = [this]() { return mode == FlattenHeightMode::Explicit || mode == FlattenHeightMode::Delta; }
     });
     parameters.Add(ParameterDescriptor{
         .name = "Thickness",
@@ -43,7 +44,8 @@ FlattenSettings::FlattenSettings() {
         .scrollBinding = {.alt = false, .shift = true, .ctrl = false},
         .GetAsFloat = [this]() { return static_cast<float>(lineThickness.value); },
         .GetDisplayValue = [this]() { return ThicknessLabel(); },
-        .AdjustByDelta = [this](const int32_t delta) { AdjustLineThickness(delta); }
+        .AdjustByDelta = [this](const int32_t delta) { AdjustLineThickness(delta); },
+        .IsAvailable = [this]() { return shape == FlattenShapeMode::LineMask; }
     });
 }
 

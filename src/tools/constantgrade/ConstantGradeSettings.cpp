@@ -28,6 +28,7 @@ ConstantGradeSettings::ConstantGradeSettings() {
         {.alt = false, .shift = true, .ctrl = false}
     );
     widthDescriptor.GetDisplayValue = [this]() { return LineWidthLabel(); };
+    widthDescriptor.IsAvailable = [this]() { return IsLineMode(); };
     parameters.Add(std::move(widthDescriptor));
 }
 

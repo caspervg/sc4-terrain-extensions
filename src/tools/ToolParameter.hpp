@@ -38,6 +38,8 @@ struct ParameterDescriptor {
     std::function<float()> GetAsFloat;
     std::function<std::string()> GetDisplayValue;
     std::function<void(int32_t)> AdjustByDelta;
+    // Empty = always. An unavailable parameter is not shown and does not react to the wheel.
+    std::function<bool()> IsAvailable;
 
     [[nodiscard]] std::string HintText(const bool isActive = false) const {
         std::string text = scrollBinding.ToString()
@@ -113,7 +115,7 @@ public:
 
     std::optional<ParameterDescriptor> FindByModifiers(const uint32_t modifiers) {
         for (auto& desc : descriptors_) {
-            if (desc.scrollBinding.Matches(modifiers)) {
+            if (desc.scrollBinding.Matches(modifiers) && (!desc.IsAvailable || desc.IsAvailable())) {
                 return desc;
             }
         }
@@ -122,7 +124,7 @@ public:
 
     [[nodiscard]] std::optional<const ParameterDescriptor> FindByModifiers(const uint32_t modifiers) const {
         for (const auto& desc : descriptors_) {
-            if (desc.scrollBinding.Matches(modifiers)) {
+            if (desc.scrollBinding.Matches(modifiers) && (!desc.IsAvailable || desc.IsAvailable())) {
                 return desc;
             }
         }
@@ -132,6 +134,9 @@ public:
     [[nodiscard]] std::string BuildHintText(const uint32_t modifiers) const {
         std::string result;
         for (const auto& desc : descriptors_) {
+            if (desc.IsAvailable && !desc.IsAvailable()) {
+                continue;
+            }
             if (!result.empty()) {
                 result += "\n";
             }
